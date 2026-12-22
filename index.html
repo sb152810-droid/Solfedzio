@@ -1,0 +1,2776 @@
+```html
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Сольфеджіо-Кіт — музичний тренажер</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: 'Nunito', 'Segoe UI', sans-serif;
+  background: #eef7ff;
+  color: #3c3c3c;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9999; }
+.screen { display: none; }
+.screen.active { display: block; }
+
+/* ===== TOPBAR ===== */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 20px; max-width: 1000px; margin: 0 auto; gap: 12px; flex-wrap: wrap;
+}
+.logo { font-weight: 900; font-size: 22px; color: #58cc02; display: flex; align-items: center; gap: 8px; }
+.logo span { color: #3c3c3c; }
+.stats { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.stat {
+  background: #fff; border: 2px solid #e5e5e5; border-radius: 14px;
+  padding: 6px 12px; font-weight: 800; font-size: 15px;
+  display: flex; align-items: center; gap: 6px; color: #3c3c3c;
+  box-shadow: 0 2px 0 #e5e5e5;
+}
+.stat.streak { color: #ff9600; }
+.stat.xp { color: #ffc800; }
+.stat.hearts { color: #ff4b4b; }
+.icon-btn {
+  background: #fff; border: 2px solid #e5e5e5; border-radius: 14px;
+  padding: 6px 10px; font-size: 16px; cursor: pointer;
+  box-shadow: 0 2px 0 #e5e5e5; transition: transform 0.08s;
+}
+.icon-btn:active { transform: translateY(2px); box-shadow: none; }
+
+/* ===== HOME ===== */
+.home-main { max-width: 1000px; margin: 0 auto; padding: 0 20px 90px; }
+.hero {
+  display: flex; align-items: center; gap: 24px;
+  background: linear-gradient(135deg, #e8f7ff, #f3e9ff);
+  border: 3px solid #fff; border-radius: 28px;
+  padding: 24px; margin-bottom: 24px;
+  box-shadow: 0 8px 24px rgba(28, 176, 246, 0.12);
+}
+.hero-mascot { width: 160px; flex-shrink: 0; }
+.hero-mascot svg { width: 100%; height: auto; display: block; }
+.level-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.level-badge { background: #fff; border: 2px solid #e5e5e5; border-radius: 12px; padding: 4px 10px; font-weight: 800; font-size: 13px; }
+.level-bar { flex: 1; min-width: 120px; height: 14px; background: #e5e5e5; border-radius: 8px; overflow: hidden; }
+.level-fill { height: 100%; background: linear-gradient(90deg, #ffc800, #ffdd55); border-radius: 8px; transition: width 0.4s; width: 0%; }
+.level-text { font-weight: 800; font-size: 12px; color: #8a8a8a; }
+
+.map-title { font-size: 24px; font-weight: 900; margin: 0 0 16px; }
+.map-path { position: relative; display: flex; flex-direction: column; gap: 26px; padding: 10px 0 30px; }
+.map-path::before {
+  content: ''; position: absolute; top: 30px; bottom: 30px; left: 50%;
+  transform: translateX(-50%); border-left: 6px dashed #d0e8ff; z-index: 0;
+}
+.module-node {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  width: 220px; cursor: pointer;
+}
+.module-node:nth-child(odd) { align-self: flex-start; margin-left: 8%; }
+.module-node:nth-child(even) { align-self: flex-end; margin-right: 8%; }
+.node-circle {
+  width: 96px; height: 96px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 44px; background: #fff;
+  border: 5px solid #e5e5e5; box-shadow: 0 6px 0 #d9d9d9;
+  transition: transform 0.15s;
+}
+.module-node:not(.locked):hover .node-circle { transform: translateY(-3px) scale(1.05); }
+.module-node.done .node-circle { border-color: #ffc800; box-shadow: 0 6px 0 #e6b400; background: #fffbe6; }
+.module-node.locked .node-circle { filter: grayscale(1); opacity: 0.6; cursor: not-allowed; }
+.node-title { font-weight: 800; font-size: 15px; text-align: center; color: #3c3c3c; }
+.node-stars { font-size: 13px; font-weight: 700; color: #8a8a8a; }
+
+.badges-grid { display: flex; flex-wrap: wrap; gap: 12px; }
+.badge {
+  width: 118px; padding: 12px; border-radius: 16px; background: #fff;
+  border: 2px solid #e5e5e5; text-align: center; font-size: 12px; font-weight: 700;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  opacity: 0.5; filter: grayscale(0.8);
+}
+.badge.unlocked { opacity: 1; filter: none; border-color: #ffc800; box-shadow: 0 4px 0 #ffe27a; }
+.badge-icon { font-size: 30px; }
+
+.sandbox { margin-top: 30px; background: #fff; border-radius: 24px; padding: 20px; border: 3px solid #e5e5e5; }
+
+/* ===== BUTTONS ===== */
+.btn {
+  border: none; border-radius: 16px; padding: 14px 24px;
+  font-family: inherit; font-weight: 800; font-size: 17px;
+  letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer;
+  transition: transform 0.08s, box-shadow 0.08s, filter 0.15s;
+  color: #fff; background: #58cc02;
+  box-shadow: 0 5px 0 #46a302; position: relative;
+  user-select: none; -webkit-user-select: none;
+}
+.btn:active:not(:disabled):not(.disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #46a302; }
+.btn-green { background: #58cc02; box-shadow: 0 5px 0 #46a302; }
+.btn-blue { background: #1cb0f6; box-shadow: 0 5px 0 #1899d6; }
+.btn-blue:active:not(:disabled):not(.disabled) { box-shadow: 0 1px 0 #1899d6; }
+.btn-red { background: #ff4b4b; box-shadow: 0 5px 0 #d63c3c; }
+.btn-red:active:not(:disabled):not(.disabled) { box-shadow: 0 1px 0 #d63c3c; }
+.btn-gray { background: #e5e5e5; color: #8a8a8a; box-shadow: 0 5px 0 #cfcfcf; }
+.btn.disabled, .btn:disabled {
+  background: #e5e5e5 !important; color: #afafaf !important;
+  box-shadow: 0 5px 0 #cfcfcf !important; cursor: not-allowed;
+}
+
+/* ===== PIANO ===== */
+.piano-wrap { position: relative; width: 100%; user-select: none; touch-action: none; }
+.piano {
+  position: relative; width: 100%; height: 180px;
+  border-radius: 12px; overflow: hidden; background: #d9d9d9;
+  box-shadow: inset 0 -6px 10px rgba(0,0,0,0.1);
+}
+.key { position: absolute; top: 0; cursor: pointer; transition: background 0.06s, transform 0.06s; }
+.key.white {
+  height: 100%; background: linear-gradient(180deg, #ffffff 0%, #f2f2f2 100%);
+  border: 1px solid #c9c9c9; border-radius: 0 0 8px 8px;
+  box-shadow: inset 0 -4px 0 #e0e0e0; z-index: 1;
+}
+.key.black {
+  height: 62%; background: linear-gradient(180deg, #4a4a4a 0%, #1f1f1f 100%);
+  border-radius: 0 0 6px 6px; box-shadow: inset 0 -3px 0 #000; z-index: 2;
+}
+.key.white.selected { background: linear-gradient(180deg, #8fd8ff, #1cb0f6); box-shadow: inset 0 -4px 0 #1899d6; }
+.key.black.selected { background: linear-gradient(180deg, #4aa8d6, #0d6f9e); }
+.key.white.hint { background: linear-gradient(180deg, #fff3a0, #ffc800); animation: pulse 0.9s infinite alternate; }
+.key.black.hint { background: linear-gradient(180deg, #ffd84d, #d9a300); animation: pulse 0.9s infinite alternate; }
+@keyframes pulse { from { filter: brightness(1); } to { filter: brightness(1.25); } }
+.key-label {
+  position: absolute; bottom: 6px; left: 0; right: 0; text-align: center;
+  font-size: 10px; font-weight: 800; color: #8a8a8a; pointer-events: none; white-space: nowrap;
+}
+.key.black .key-label { color: #cfcfcf; bottom: 4px; font-size: 9px; }
+.key.white.selected .key-label, .key.black.selected .key-label { color: #fff; }
+
+/* ===== LESSON ===== */
+.lesson-top {
+  display: flex; align-items: center; gap: 14px; padding: 14px 20px;
+  max-width: 1000px; margin: 0 auto;
+}
+.lesson-progress { flex: 1; height: 16px; background: #e5e5e5; border-radius: 10px; overflow: hidden; }
+.lesson-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #58cc02, #8ee000); border-radius: 10px; transition: width 0.35s; }
+.lesson-close {
+  width: 40px; height: 40px; border-radius: 50%; border: none; background: #fff;
+  font-size: 20px; font-weight: 900; color: #afafaf; cursor: pointer; box-shadow: 0 3px 0 #e5e5e5;
+  flex-shrink: 0;
+}
+.lesson-close:active { transform: translateY(2px); box-shadow: none; }
+.lesson-hearts { font-weight: 900; font-size: 20px; color: #ff4b4b; display: flex; align-items: center; gap: 6px; }
+.lesson-body { max-width: 900px; margin: 0 auto; padding: 10px 20px 240px; }
+
+.mascot-line { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 18px; }
+.mascot-small { width: 90px; flex-shrink: 0; }
+.mascot-small svg { width: 100%; height: auto; display: block; }
+.bubble {
+  background: #fff; border: 3px solid #e5e5e5; border-radius: 20px 20px 20px 4px;
+  padding: 12px 16px; font-weight: 700; font-size: 16px; position: relative;
+  max-width: 440px; box-shadow: 0 4px 0 #e5e5e5; min-height: 46px;
+}
+
+.task-prompt { font-size: 22px; font-weight: 800; margin: 0 0 18px; line-height: 1.3; }
+.options { display: flex; flex-direction: column; gap: 12px; }
+.option {
+  padding: 16px 18px; border-radius: 16px; border: 3px solid #e5e5e5;
+  background: #fff; font-size: 18px; font-weight: 700; cursor: pointer;
+  text-align: left; transition: all 0.12s; color: #3c3c3c;
+  font-family: inherit; box-shadow: 0 4px 0 #e5e5e5;
+}
+.option:hover:not(:disabled) { border-color: #c7e8ff; }
+.option.selected { border-color: #1cb0f6; background: #eaf7ff; color: #1899d6; box-shadow: 0 4px 0 #a8dcf5; }
+.option.correct { border-color: #58cc02; background: #e8ffe0; color: #46a302; box-shadow: 0 4px 0 #b8e986; }
+.option.wrong { border-color: #ff4b4b; background: #ffe8e8; color: #d63c3c; box-shadow: 0 4px 0 #ffb3b3; }
+.option:disabled { cursor: default; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+.chip {
+  padding: 10px 16px; border-radius: 14px; border: 2px solid #cfd8e3;
+  background: #fff; font-weight: 800; cursor: pointer; font-family: inherit;
+  font-size: 16px; box-shadow: 0 3px 0 #cfd8e3; color: #3c3c3c; transition: all 0.1s;
+}
+.chip:hover:not(.used):not(:disabled) { transform: translateY(-2px); }
+.chip.used { opacity: 0.25; pointer-events: none; }
+.chip.in-answer { background: #eaf7ff; border-color: #1cb0f6; box-shadow: 0 3px 0 #a8dcf5; }
+.chip.hint-flash { animation: flashChip 0.5s infinite alternate; }
+@keyframes flashChip { from { background: #fffbe6; } to { background: #ffe27a; } }
+.answer-slots {
+  min-height: 64px; border: 3px dashed #cfd8e3; border-radius: 16px;
+  display: flex; flex-wrap: wrap; gap: 10px; padding: 12px; align-items: center;
+  background: #fafcff;
+}
+
+.hint-btn {
+  background: #fffbe6; border: 2px solid #ffe27a; color: #b8860b;
+  border-radius: 14px; padding: 10px 16px; font-weight: 800; font-size: 15px;
+  cursor: pointer; font-family: inherit; box-shadow: 0 3px 0 #ffe27a;
+  transition: transform 0.08s;
+}
+.hint-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #ffe27a; }
+.selected-info { margin-top: 12px; font-weight: 800; color: #1cb0f6; font-size: 15px; min-height: 22px; }
+
+.lesson-footer {
+  position: fixed; left: 0; right: 0; bottom: 0; background: #fff;
+  border-top: 3px solid #e5e5e5; padding: 16px 20px calc(16px + env(safe-area-inset-bottom));
+  z-index: 50;
+}
+.lesson-footer-inner { max-width: 900px; margin: 0 auto; }
+#feedback {
+  display: none; border-radius: 16px; padding: 14px 18px; margin-bottom: 12px;
+  font-weight: 700; font-size: 15px; line-height: 1.4;
+}
+#feedback.show { display: block; animation: slideUp 0.25s ease; }
+#feedback.correct { background: #e8ffe0; border: 3px solid #58cc02; color: #3e8f00; }
+#feedback.wrong { background: #ffe8e8; border: 3px solid #ff4b4b; color: #c93a3a; }
+@keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.footer-btns { display: flex; gap: 12px; }
+.footer-btns .btn { flex: 1; }
+
+/* ===== COMPLETE ===== */
+.complete-wrap { max-width: 600px; margin: 0 auto; padding: 40px 20px; text-align: center; }
+.complete-title { font-size: 32px; font-weight: 900; color: #58cc02; margin: 0 0 10px; }
+.complete-stats { display: flex; justify-content: center; gap: 16px; margin: 20px 0; flex-wrap: wrap; }
+.cstat { background: #fff; border: 3px solid #e5e5e5; border-radius: 20px; padding: 14px 20px; min-width: 100px; }
+.cstat-icon { font-size: 28px; }
+.cstat-val { font-size: 22px; font-weight: 900; color: #3c3c3c; }
+.cstat-lbl { font-size: 12px; font-weight: 800; color: #afafaf; text-transform: uppercase; letter-spacing: 0.5px; }
+.complete-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
+
+/* ===== MODAL ===== */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(30, 40, 60, 0.55);
+  display: flex; align-items: center; justify-content: center; z-index: 1000;
+  padding: 20px; animation: fadeIn 0.2s;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.modal {
+  background: #fff; border-radius: 28px; max-width: 720px; width: 100%;
+  max-height: 86vh; overflow-y: auto; padding: 24px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  animation: popIn 0.25s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+@keyframes popIn { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.rules h3 { color: #1cb0f6; margin: 20px 0 8px; font-size: 19px; font-weight: 900; }
+.rules h3:first-child { margin-top: 0; }
+.rules p { font-weight: 600; line-height: 1.55; margin: 8px 0; }
+.rules ul { font-weight: 600; line-height: 1.65; padding-left: 22px; }
+.rules li { margin-bottom: 4px; }
+.rules .play-example {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: #eaf7ff; border: 2px solid #a8dcf5; color: #1899d6;
+  border-radius: 12px; padding: 6px 12px; font-weight: 800; font-size: 14px;
+  cursor: pointer; font-family: inherit; margin: 4px 4px 4px 0;
+}
+.rules .play-example:hover { background: #d6efff; }
+.rules .play-example:active { transform: translateY(1px); }
+
+/* ===== TOAST ===== */
+.toast {
+  position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-120px);
+  background: #fff; border: 3px solid #ffc800; border-radius: 20px;
+  padding: 16px 24px; display: flex; align-items: center; gap: 14px;
+  box-shadow: 0 12px 30px rgba(255, 200, 0, 0.35);
+  z-index: 2000; transition: transform 0.4s cubic-bezier(0.2, 1.4, 0.4, 1);
+  font-weight: 800; max-width: 92vw;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+.toast-icon { font-size: 36px; }
+
+/* ===== MASCOT MOODS ===== */
+.mascot-svg .eyes-normal,
+.mascot-svg .eyes-happy,
+.mascot-svg .eyes-sad { display: none; }
+.mascot-svg[data-mood="normal"] .eyes-normal { display: block; }
+.mascot-svg[data-mood="happy"] .eyes-happy { display: block; }
+.mascot-svg[data-mood="sad"] .eyes-sad { display: block; }
+
+/* ===== MOBILE ===== */
+@media (max-width: 600px) {
+  .piano { height: 130px; }
+  .key-label { font-size: 7px; bottom: 3px; }
+  .key.black .key-label { font-size: 6px; }
+  .task-prompt { font-size: 18px; }
+  .hero { flex-direction: column; text-align: center; }
+  .hero-mascot { width: 120px; }
+  .module-node { width: 180px; }
+  .module-node:nth-child(odd) { margin-left: 2%; }
+  .module-node:nth-child(even) { margin-right: 2%; }
+  .node-circle { width: 76px; height: 76px; font-size: 34px; }
+  .option { font-size: 16px; padding: 13px 14px; }
+  .lesson-body { padding-bottom: 260px; }
+  .btn { font-size: 15px; padding: 12px 18px; }
+  .bubble { font-size: 14px; padding: 10px 12px; }
+  .mascot-small { width: 70px; }
+}
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+
+<div id="app">
+  <!-- ===== HOME ===== -->
+  <div id="home" class="screen active">
+    <header class="topbar">
+      <div class="logo">🐱<span>Сольфеджіо-Кіт</span></div>
+      <div class="stats">
+        <div class="stat streak" title="Дні поспіль">🔥 <span id="h-streak">0</span></div>
+        <div class="stat xp" title="Досвід">⭐ <span id="h-xp">0</span></div>
+        <div class="stat hearts" title="Серця">❤️ <span id="h-hearts">5</span></div>
+        <button class="icon-btn" id="sound-toggle" title="Звук">🔊</button>
+      </div>
+    </header>
+    <main class="home-main">
+      <section class="hero">
+        <div class="hero-mascot" id="hero-mascot"></div>
+        <div class="hero-text" style="flex:1;">
+          <h1 style="margin:0 0 4px;font-size:26px;font-weight:900;">Привіт! Я Кіт-Композитор 🐾</h1>
+          <p style="margin:0 0 14px;font-weight:700;color:#6a7a8a;">Ходімо підкорювати сольфеджіо разом!</p>
+          <div class="level-row">
+            <span class="level-badge">Рівень <span id="h-level">1</span></span>
+            <div class="level-bar"><div class="level-fill" id="h-level-progress"></div></div>
+            <span class="level-text" id="h-level-text">0 / 100 XP</span>
+          </div>
+        </div>
+      </section>
+
+      <h2 class="map-title">🗺️ Карта подорожі</h2>
+      <section class="map" id="map"></section>
+
+      <h2 class="map-title" style="margin-top:32px;">🏆 Досягнення</h2>
+      <section class="badges-grid" id="badges"></section>
+
+      <section class="sandbox">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <h2 style="margin:0;font-size:22px;font-weight:900;">🎹 Вільна гра</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-blue" style="padding:8px 14px;font-size:13px;border-radius:12px;box-shadow:0 3px 0 #1899d6;" id="sandbox-labels">🏷️ Підписи</button>
+            <button class="btn btn-gray" style="padding:8px 14px;font-size:13px;border-radius:12px;box-shadow:0 3px 0 #cfcfcf;" id="sandbox-clear">🧹 Очистити</button>
+          </div>
+        </div>
+        <p style="font-weight:600;color:#8a8a8a;margin:10px 0 14px;">Натискай на клавіші, експериментуй з акордами та інтервалами. Увімкни підписи, щоб бачити ноти!</p>
+        <div id="sandbox-piano"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===== LESSON ===== -->
+  <div id="lesson" class="screen">
+    <header class="lesson-top">
+      <button class="lesson-close" id="lesson-close">✕</button>
+      <div class="lesson-progress"><div class="lesson-progress-fill" id="lesson-progress-fill"></div></div>
+      <div class="lesson-hearts">❤️ <span id="lesson-hearts">5</span></div>
+    </header>
+    <div class="lesson-body">
+      <div class="mascot-line">
+        <div class="mascot-small" id="mascot-lesson-wrap"></div>
+        <div class="bubble" id="mascot-bubble-text">Готуйся! 🎹</div>
+      </div>
+      <div id="task-container"></div>
+    </div>
+    <footer class="lesson-footer">
+      <div class="lesson-footer-inner">
+        <div id="feedback"></div>
+        <div class="footer-btns">
+          <button id="check-btn" class="btn btn-green disabled" disabled>Перевірити</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ===== COMPLETE ===== -->
+  <div id="complete" class="screen"></div>
+</div>
+
+<script>
+/* ============================================================
+   УТИЛІТИ
+   ============================================================ */
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const rnd = arr => arr[Math.floor(Math.random() * arr.length)];
+const shuffle = arr => {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+const arraysEqual = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+
+function plural(n, one, few, many) {
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return one;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return few;
+  return many;
+}
+function signsWord(n, type) {
+  return type === 'sharp' ? plural(n, 'дієз', 'дієзи', 'дієзів') : plural(n, 'бемоль', 'бемолі', 'бемолів');
+}
+function makeNumericChoice(correct, pool, count = 4) {
+  const uniquePool = [...new Set(pool)].filter(x => x !== correct && x >= 0 && x <= 7);
+  const chosen = shuffle(uniquePool).slice(0, count - 1);
+  const opts = [correct, ...chosen];
+  let add = 1;
+  while (opts.length < count) {
+    if (!opts.includes(correct + add)) opts.push(correct + add);
+    add++;
+  }
+  const shuffled = shuffle(opts);
+  return { options: shuffled, correctIndex: shuffled.indexOf(correct) };
+}
+function makeStringChoice(correct, pool, count = 4) {
+  const uniquePool = [...new Set(pool)].filter(x => x !== correct);
+  const chosen = shuffle(uniquePool).slice(0, count - 1);
+  const opts = [correct, ...chosen];
+  const shuffled = shuffle(opts);
+  return { options: shuffled, correctIndex: shuffled.indexOf(correct) };
+}
+
+/* ============================================================
+   СТАН
+   ============================================================ */
+const STORAGE_KEY = 'solfege_cat_v1';
+const defaultState = {
+  xp: 0,
+  hearts: 5,
+  streak: 0,
+  lastPlayed: null,
+  completed: {},
+  achievements: [],
+  stats: {
+    lessonsCompleted: 0,
+    flawlessLessons: 0,
+    totalCorrect: 0,
+    bestCombo: 0,
+  },
+  labelsMode: 'uk',
+  soundOn: true,
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return JSON.parse(JSON.stringify(defaultState));
+    const parsed = JSON.parse(raw);
+    return {
+      ...JSON.parse(JSON.stringify(defaultState)),
+      ...parsed,
+      stats: { ...defaultState.stats, ...(parsed.stats || {}) },
+    };
+  } catch (e) {
+    return JSON.parse(JSON.stringify(defaultState));
+  }
+}
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+let state = loadState();
+
+/* ============================================================
+   ДОСЯГНЕННЯ
+   ============================================================ */
+const ACHIEVEMENTS = [
+  { id: 'first_lesson', icon: '🌟', title: 'Перший крок', desc: 'Заверши перший урок' },
+  { id: 'circle_master', icon: '🎡', title: 'Магістр квінтового кола', desc: 'Пройди Модуль 1' },
+  { id: 'minor_master', icon: '🎭', title: 'Три види мінору', desc: 'Пройди Модуль 2' },
+  { id: 'interval_detective', icon: '🕵️‍♀️', title: 'Інтервальний детектив', desc: 'Пройди Модуль 3' },
+  { id: 'tritone_hunter', icon: '🐉', title: 'Мисливиця на тритони', desc: 'Пройди Модуль 4' },
+  { id: 'triad_queen', icon: '👑', title: 'Володарка тризвуків', desc: 'Пройди Модуль 5' },
+  { id: 'd7_master', icon: '🎼', title: 'D7 підкорено', desc: 'Пройди Модуль 6' },
+  { id: 'flawless', icon: '💎', title: 'Бездоганний слух', desc: 'Пройди урок без помилок' },
+  { id: 'combo10', icon: '🔥', title: 'Серійна зірка', desc: 'Зроби 10 правильних відповідей поспіль' },
+  { id: 'xp500', icon: '🏆', title: 'Маестро', desc: 'Накопич 500 XP' },
+  { id: 'streak3', icon: '📅', title: 'Невтомна', desc: 'Займайся 3 дні поспіль' },
+  { id: 'perfect3', icon: '🎯', title: 'Снайперка', desc: 'Заверши 3 уроки без помилок' },
+];
+
+function unlockAchievement(id) {
+  if (state.achievements.includes(id)) return;
+  state.achievements.push(id);
+  saveState();
+  const ach = ACHIEVEMENTS.find(a => a.id === id);
+  if (ach) showAchievementToast(ach);
+  renderBadges();
+}
+function checkAchievements() {
+  if (state.stats.lessonsCompleted >= 1) unlockAchievement('first_lesson');
+  if (state.completed[1]) unlockAchievement('circle_master');
+  if (state.completed[2]) unlockAchievement('minor_master');
+  if (state.completed[3]) unlockAchievement('interval_detective');
+  if (state.completed[4]) unlockAchievement('tritone_hunter');
+  if (state.completed[5]) unlockAchievement('triad_queen');
+  if (state.completed[6]) unlockAchievement('d7_master');
+  if (state.stats.flawlessLessons >= 1) unlockAchievement('flawless');
+  if (state.stats.bestCombo >= 10) unlockAchievement('combo10');
+  if (state.xp >= 500) unlockAchievement('xp500');
+  if (state.streak >= 3) unlockAchievement('streak3');
+  if (state.stats.flawlessLessons >= 3) unlockAchievement('perfect3');
+}
+function showAchievementToast(ach) {
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.innerHTML = `
+    <div class="toast-icon">${ach.icon}</div>
+    <div>
+      <div style="font-size:12px;color:#afafaf;text-transform:uppercase;letter-spacing:1px;">Нове досягнення!</div>
+      <div style="font-size:17px;font-weight:900;">${ach.title}</div>
+      <div style="font-size:13px;color:#8a8a8a;font-weight:600;">${ach.desc}</div>
+    </div>`;
+  document.body.appendChild(toast);
+  requestAnimationFrame(() => toast.classList.add('show'));
+  launchConfetti(90);
+  setTimeout(() => {
+    toast.classList.remove('show');
+    setTimeout(() => toast.remove(), 500);
+  }, 3200);
+}
+
+/* ============================================================
+   СИНТЕЗАТОР (Web Audio API)
+   ============================================================ */
+const Synth = {
+  ctx: null,
+  master: null,
+  getCtx() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.9;
+      this.master.connect(this.ctx.destination);
+    }
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    return this.ctx;
+  },
+  note(midi, when = 0, dur = 0.9, vol = 0.2) {
+    if (!state.soundOn) return;
+    const ctx = this.getCtx();
+    const t = ctx.currentTime + when;
+    const freq = 440 * Math.pow(2, (midi - 69) / 12);
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(vol, t + 0.012);
+    env.gain.exponentialRampToValueAtTime(vol * 0.55, t + 0.12);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(Math.min(6000, freq * 6 + 400), t);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(300, freq * 2), t + dur);
+    filter.Q.value = 0.7;
+
+    env.connect(filter);
+    filter.connect(this.master);
+
+    const o1 = ctx.createOscillator(); o1.type = 'triangle'; o1.frequency.value = freq;
+    const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = freq * 2.002;
+    const o3 = ctx.createOscillator(); o3.type = 'sine'; o3.frequency.value = freq * 3.001;
+
+    const g1 = ctx.createGain(); g1.gain.value = 0.55;
+    const g2 = ctx.createGain(); g2.gain.value = 0.16;
+    const g3 = ctx.createGain(); g3.gain.value = 0.06;
+
+    o1.connect(g1); g1.connect(env);
+    o2.connect(g2); g2.connect(env);
+    o3.connect(g3); g3.connect(env);
+
+    const stopAt = t + dur + 0.08;
+    [o1, o2, o3].forEach(o => { o.start(t); o.stop(stopAt); });
+  },
+  melody(midis, gap = 0.42, dur = 0.7, vol = 0.18) {
+    midis.forEach((m, i) => this.note(m, i * gap, dur, vol));
+  },
+  chord(midis, when = 0, dur = 1.3, vol = 0.16) {
+    midis.forEach(m => this.note(m, when, dur, vol));
+  },
+  interval(a, b) {
+    this.note(a, 0, 0.65, 0.2);
+    this.note(b, 0.5, 0.65, 0.2);
+    this.chord([a, b], 1.05, 1.1, 0.16);
+  },
+  arpeggio(midis, gap = 0.2, dur = 0.5) {
+    midis.forEach((m, i) => this.note(m, i * gap, dur, 0.16));
+    const total = midis.length * gap;
+    this.chord(midis, total + 0.05, 1.2, 0.14);
+  },
+  correct() {
+    this.note(76, 0, 0.25, 0.15);
+    this.note(81, 0.1, 0.35, 0.15);
+  },
+  wrong() {
+    this.note(52, 0, 0.35, 0.18);
+    this.note(48, 0.12, 0.4, 0.18);
+  }
+};
+
+/* ============================================================
+   МУЗИЧНІ ДАНІ
+   ============================================================ */
+const SHARP_ORDER = ['Фа', 'До', 'Соль', 'Ре', 'Ля', 'Мі', 'Сі'];
+const FLAT_ORDER = ['Сі', 'Мі', 'Ля', 'Ре', 'Соль', 'До', 'Фа'];
+
+const MAJOR_KEYS = [
+  { name: 'До мажор', tonic: 0, count: 0, type: null, letter: 0 },
+  { name: 'Соль мажор', tonic: 7, count: 1, type: 'sharp', letter: 4 },
+  { name: 'Ре мажор', tonic: 2, count: 2, type: 'sharp', letter: 1 },
+  { name: 'Ля мажор', tonic: 9, count: 3, type: 'sharp', letter: 5 },
+  { name: 'Мі мажор', tonic: 4, count: 4, type: 'sharp', letter: 2 },
+  { name: 'Сі мажор', tonic: 11, count: 5, type: 'sharp', letter: 6 },
+  { name: 'Фа мажор', tonic: 5, count: 1, type: 'flat', letter: 3 },
+  { name: 'Сі♭ мажор', tonic: 10, count: 2, type: 'flat', letter: 6 },
+  { name: 'Мі♭ мажор', tonic: 3, count: 3, type: 'flat', letter: 2 },
+  { name: 'Ля♭ мажор', tonic: 8, count: 4, type: 'flat', letter: 5 },
+  { name: 'Ре♭ мажор', tonic: 1, count: 5, type: 'flat', letter: 1 },
+];
+
+const MINOR_KEYS = [
+  { name: 'Ля мінор', tonic: 9, count: 0, type: null, letter: 5, parallel: 'До мажор' },
+  { name: 'Мі мінор', tonic: 4, count: 1, type: 'sharp', letter: 2, parallel: 'Соль мажор' },
+  { name: 'Сі мінор', tonic: 11, count: 2, type: 'sharp', letter: 6, parallel: 'Ре мажор' },
+  { name: 'Фа♯ мінор', tonic: 6, count: 3, type: 'sharp', letter: 3, parallel: 'Ля мажор' },
+  { name: 'До♯ мінор', tonic: 1, count: 4, type: 'sharp', letter: 0, parallel: 'Мі мажор' },
+  { name: 'Соль♯ мінор', tonic: 8, count: 5, type: 'sharp', letter: 4, parallel: 'Сі мажор' },
+  { name: 'Ре мінор', tonic: 2, count: 1, type: 'flat', letter: 1, parallel: 'Фа мажор' },
+  { name: 'Соль мінор', tonic: 7, count: 2, type: 'flat', letter: 4, parallel: 'Сі♭ мажор' },
+  { name: 'До мінор', tonic: 0, count: 3, type: 'flat', letter: 0, parallel: 'Мі♭ мажор' },
+  { name: 'Фа мінор', tonic: 5, count: 4, type: 'flat', letter: 3, parallel: 'Ля♭ мажор' },
+  { name: 'Сі♭ мінор', tonic: 10, count: 5, type: 'flat', letter: 6, parallel: 'Ре♭ мажор' },
+];
+
+function keySigns(key) {
+  if (!key.count) return [];
+  return (key.type === 'sharp' ? SHARP_ORDER : FLAT_ORDER).slice(0, key.count);
+}
+function signNamesWithSymbols(key) {
+  return keySigns(key).map(s => s + (key.type === 'sharp' ? '♯' : '♭'));
+}
+function midiForPc(pc, minMidi = 60) {
+  let m = minMidi;
+  while (((m % 12) + 12) % 12 !== ((pc % 12) + 12) % 12) m++;
+  return m;
+}
+function noteName(pc, flat = false) {
+  const sharpNames = ['До', 'До♯', 'Ре', 'Ре♯', 'Мі', 'Фа', 'Фа♯', 'Соль', 'Соль♯', 'Ля', 'Ля♯', 'Сі'];
+  const flatNames = ['До', 'Ре♭', 'Ре', 'Мі♭', 'Мі', 'Фа', 'Соль♭', 'Соль', 'Ля♭', 'Ля', 'Сі♭', 'Сі'];
+  return (flat ? flatNames : sharpNames)[((pc % 12) + 12) % 12];
+}
+
+const LETTER_SEMITONE = [0, 2, 4, 5, 7, 9, 11];
+const LETTER_NAMES_UK = ['До', 'Ре', 'Мі', 'Фа', 'Соль', 'Ля', 'Сі'];
+const SCALE_OFFSETS = {
+  'major': [0, 2, 4, 5, 7, 9, 11],
+  'minor-natural': [0, 2, 3, 5, 7, 8, 10],
+  'minor-harmonic': [0, 2, 3, 5, 7, 8, 11],
+  'minor-melodic': [0, 2, 3, 5, 7, 9, 11],
+  'major-harmonic': [0, 2, 4, 5, 7, 8, 11],
+};
+function scaleNoteNames(tonicPc, tonicLetter, scaleType) {
+  const offsets = SCALE_OFFSETS[scaleType];
+  const out = [];
+  for (let i = 0; i < 7; i++) {
+    const letter = (tonicLetter + i) % 7;
+    const base = LETTER_SEMITONE[letter];
+    const pc = (((tonicPc + offsets[i]) % 12) + 12) % 12;
+    let diff = pc - base;
+    if (diff > 6) diff -= 12;
+    if (diff < -6) diff += 12;
+    let acc = '';
+    if (diff === 1) acc = '♯';
+    else if (diff === -1) acc = '♭';
+    else if (diff === 2) acc = '♯♯';
+    else if (diff === -2) acc = '♭♭';
+    out.push(LETTER_NAMES_UK[letter] + acc);
+  }
+  return out;
+}
+
+function nearestStableIndex(index, dir, stable = [0, 2, 4]) {
+  let idx = index;
+  let guard = 0;
+  while (!stable.includes(((idx % 7) + 7) % 7) && guard < 30) { idx += dir; guard++; }
+  return ((idx % 7) + 7) % 7;
+}
+function nearestMidiWithPc(pc, aroundMidi, dir) {
+  let m = aroundMidi;
+  let guard = 0;
+  while ((((m % 12) + 12) % 12) !== (((pc % 12) + 12) % 12) && guard < 60) { m += dir; guard++; }
+  return m;
+}
+
+function getTritoneExample(keyDef, type) {
+  const offsets = SCALE_OFFSETS[keyDef.scale];
+  const names = scaleNoteNames(keyDef.tonicPc, keyDef.letter, keyDef.scale);
+  let i, j;
+  if (keyDef.scale === 'major') {
+    i = type === 'aug4' ? 3 : 6;
+    j = type === 'aug4' ? 6 : 3;
+  } else {
+    i = type === 'aug4' ? 5 : 1;
+    j = type === 'aug4' ? 1 : 5;
+  }
+  const oi = offsets[i];
+  let oj = offsets[j];
+  if (j < i) oj += 12;
+  const tonicMidi = midiForPc(keyDef.tonicPc, 60);
+  const bottomMidi = tonicMidi + oi;
+  const topMidi = tonicMidi + oj;
+  const bottomDir = type === 'aug4' ? -1 : 1;
+  const topDir = type === 'aug4' ? 1 : -1;
+  const bottomStableIdx = nearestStableIndex(i, bottomDir);
+  const topStableIdx = nearestStableIndex(j, topDir);
+  const bottomResPc = (((keyDef.tonicPc + offsets[bottomStableIdx]) % 12) + 12) % 12;
+  const topResPc = (((keyDef.tonicPc + offsets[topStableIdx]) % 12) + 12) % 12;
+  const resolvedBottomMidi = nearestMidiWithPc(bottomResPc, bottomMidi, bottomDir);
+  const resolvedTopMidi = nearestMidiWithPc(topResPc, topMidi, topDir);
+  return {
+    keyName: keyDef.name,
+    type,
+    bottomName: names[i],
+    topName: names[j],
+    bottomMidi,
+    topMidi,
+    bottomResName: names[bottomStableIdx],
+    topResName: names[topStableIdx],
+    resolvedBottomMidi,
+    resolvedTopMidi,
+  };
+}
+
+const TRITONE_KEY_DEFS = {
+  Cmaj: { name: 'До мажор', tonicPc: 0, letter: 0, scale: 'major' },
+  Gmaj: { name: 'Соль мажор', tonicPc: 7, letter: 4, scale: 'major' },
+  Fmaj: { name: 'Фа мажор', tonicPc: 5, letter: 3, scale: 'major' },
+  Dmaj: { name: 'Ре мажор', tonicPc: 2, letter: 1, scale: 'major' },
+  AminH: { name: 'Ля мінор (гарм.)', tonicPc: 9, letter: 5, scale: 'minor-harmonic' },
+  EminH: { name: 'Мі мінор (гарм.)', tonicPc: 4, letter: 2, scale: 'minor-harmonic' },
+  DminH: { name: 'Ре мінор (гарм.)', tonicPc: 2, letter: 1, scale: 'minor-harmonic' },
+  CmajH: { name: 'До мажор (гарм.)', tonicPc: 0, letter: 0, scale: 'major-harmonic' },
+  GmajH: { name: 'Соль мажор (гарм.)', tonicPc: 7, letter: 4, scale: 'major-harmonic' },
+};
+
+/* ============================================================
+   ПОБУДОВА ЗАВДАНЬ
+   ============================================================ */
+function choiceTask(o) { return { type: 'choice', ...o }; }
+function pianoTask(o) { return { type: 'piano', ...o }; }
+function earTask(o) { return { type: 'ear', ...o }; }
+function sequenceTask(o) { return { type: 'sequence', ...o }; }
+
+/* ---------- МОДУЛЬ 1 ---------- */
+function buildModule1() {
+  const tasks = [];
+  const majors = MAJOR_KEYS.filter(k => k.count > 0);
+  const minors = MINOR_KEYS.filter(k => k.count > 0);
+
+  {
+    const k = rnd(majors);
+    const n = k.count;
+    const unit = signsWord(n, k.type);
+    const numeric = makeNumericChoice(n, [n - 1, n + 1, n + 2, n + 3, Math.max(0, n - 2)], 4);
+    tasks.push(choiceTask({
+      prompt: `Скільки знаків має тональність ${k.name}?`,
+      options: numeric.options.map(v => `${v} ${signsWord(v, k.type)}`),
+      correctIndex: numeric.correctIndex,
+      hint: 'Порахуй кроки по квінтовому колу від До мажору.',
+      explain: `${k.name} має ${n} ${unit}: ${signNamesWithSymbols(k).join(', ')}.`
+    }));
+  }
+
+  {
+    const k = rnd(majors);
+    const n = k.count;
+    const unit = signsWord(n, k.type);
+    const others = majors.filter(x => x.name !== k.name).map(x => x.name);
+    const opts = makeStringChoice(k.name, others, 4);
+    tasks.push(choiceTask({
+      prompt: `Яка мажорна тональність має ${n} ${unit}?`,
+      options: opts.options,
+      correctIndex: opts.correctIndex,
+      hint: k.type === 'sharp' ? 'Порядок дієзів: Фа-До-Соль-Ре-Ля-Мі-Сі.' : 'Порядок бемолів: Сі-Мі-Ля-Ре-Соль-До-Фа.',
+      explain: `${k.name} — ${n} ${unit}.`
+    }));
+  }
+
+  {
+    const k = rnd(majors);
+    const par = MINOR_KEYS.find(m => m.parallel === k.name);
+    const others = MINOR_KEYS.filter(m => m.name !== par.name).map(m => m.name);
+    const opts = makeStringChoice(par.name, others, 4);
+    tasks.push(choiceTask({
+      prompt: `Яка паралельна тональність до ${k.name}?`,
+      options: opts.options,
+      correctIndex: opts.correctIndex,
+      hint: 'Паралельний мінор лежить на малу терцію (3 півтони) нижче від мажору.',
+      explain: `Паралельна до ${k.name} — ${par.name}.`
+    }));
+  }
+
+  tasks.push(choiceTask({
+    prompt: 'Який знак з\'являється першим у дієзних тональностях?',
+    options: ['Фа♯', 'До♯', 'Соль♯', 'Сі♭'],
+    correctIndex: 0,
+    hint: 'Порядок дієзів починається з Фа.',
+    explain: 'Перший дієз — Фа♯. Далі йдуть До♯, Соль♯, Ре♯...'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'Який знак з\'являється першим у бемольних тональностях?',
+    options: ['Сі♭', 'Мі♭', 'Ля♭', 'Фа♯'],
+    correctIndex: 0,
+    hint: 'Порядок бемолів починається з Сі.',
+    explain: 'Перший бемоль — Сі♭. Далі йдуть Мі♭, Ля♭, Ре♭...'
+  }));
+
+  {
+    const chips = ['Фа♯', 'До♯', 'Соль♯', 'Ре♯', 'Ля♯', 'Мі♯', 'Сі♯'];
+    tasks.push(sequenceTask({
+      prompt: 'Збери перші 4 дієзи у правильному порядку',
+      chips: shuffle([...chips]),
+      answer: chips.slice(0, 4),
+      hint: 'Пригадай мнемоніку: Фа, До, Соль, Ре...',
+      explain: 'Порядок дієзів: Фа♯, До♯, Соль♯, Ре♯, Ля♯, Мі♯, Сі♯.'
+    }));
+  }
+
+  {
+    const k = rnd(majors);
+    const midi = midiForPc(k.tonic, 60);
+    tasks.push(pianoTask({
+      prompt: `Натисни на клавіатурі тоніку тональності ${k.name}`,
+      pianoMode: 'single-pc',
+      targetPcs: [k.tonic],
+      hintMidis: [midi],
+      hint: 'Тоніка — це головна нота тональності, від неї будується гама.',
+      explain: `Тоніка ${k.name} — нота ${noteName(k.tonic, k.type === 'flat')}.`
+    }));
+  }
+
+  {
+    const isMajor = Math.random() < 0.5;
+    const tonicPc = isMajor ? rnd([0, 7, 5]) : rnd([9, 4, 2]);
+    const offsets = isMajor ? SCALE_OFFSETS.major : SCALE_OFFSETS['minor-natural'];
+    const start = midiForPc(tonicPc, 60);
+    const notes = offsets.map(o => start + o).concat([start + 12]);
+    tasks.push(earTask({
+      prompt: 'Послухай гаму. Вона мажорна чи мінорна?',
+      audio: { kind: 'melody', notes },
+      options: ['Мажорна (весела)', 'Мінорна (сумна)'],
+      correctIndex: isMajor ? 0 : 1,
+      hint: 'Послухай третю ноту: у мажорі вона вище, ніж у мінорі.',
+      explain: isMajor ? 'Це мажорна гама — світла і весела!' : 'Це мінорна гама — задумлива і сумна.'
+    }));
+  }
+
+  tasks.push(choiceTask({
+    prompt: 'Скільки знаків у тональності До мінор?',
+    options: ['3 бемолі', '3 дієзи', '2 бемолі', '4 бемолі'],
+    correctIndex: 0,
+    hint: 'До мінор — паралельна до Мі♭ мажору.',
+    explain: 'До мінор має 3 бемолі: Сі♭, Мі♭, Ля♭.'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'Яка мажорна тональність має 4 дієзи?',
+    options: ['Мі мажор', 'Ля мажор', 'Сі мажор', 'Ре мажор'],
+    correctIndex: 0,
+    hint: 'Дієзні тональності по квінтах: Соль(1), Ре(2), Ля(3), Мі(4)...',
+    explain: 'Мі мажор має 4 дієзи: Фа♯, До♯, Соль♯, Ре♯.'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'Яка паралельна тональність до Фа мажор?',
+    options: ['Ре мінор', 'Соль мінор', 'Ля мінор', 'Мі мінор'],
+    correctIndex: 0,
+    hint: 'Від Фа вниз на 3 півтони.',
+    explain: 'Паралельна до Фа мажор — Ре мінор (1 бемоль).'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'Які знаки має Соль мажор?',
+    options: ['Фа♯', 'Сі♭', 'Фа♯ і До♯', 'Соль♯'],
+    correctIndex: 0,
+    hint: 'Соль мажор — перший крок від До мажору по квінтах угору.',
+    explain: 'У Соль мажорі один дієз — Фа♯.'
+  }));
+
+  return tasks;
+}
+
+/* ---------- МОДУЛЬ 2 ---------- */
+function buildModule2() {
+  const tasks = [];
+
+  tasks.push(choiceTask({
+    prompt: 'Який ступінь підвищується в гармонічному мінорі?',
+    options: ['VI', 'VII', 'III', 'II'],
+    correctIndex: 1,
+    hint: 'Гармонічний мінор — це натуральний мінор з підвищеним сьомим ступенем.',
+    explain: 'У гармонічному мінорі підвищується VII ступінь (VII♯).'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'Які ступені підвищуються в мелодичному мінорі вгору?',
+    options: ['VI і VII', 'VI', 'VII', 'III і VII'],
+    correctIndex: 0,
+    hint: 'Мелодичний мінор вгору «підтягує» два верхні ступені.',
+    explain: 'У мелодичному мінорі вгору підвищуються VI і VII ступені.'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'Як звучить мелодичний мінор вниз?',
+    options: ['Як натуральний', 'Як гармонічний', 'З підвищеним VI', 'З підвищеним III'],
+    correctIndex: 0,
+    hint: 'Вниз мелодичний мінор «скидає» підвищення.',
+    explain: 'У мелодичному мінорі вниз звучить натуральний мінор.'
+  }));
+
+  tasks.push(pianoTask({
+    prompt: 'Натисни VII підвищений ступінь у Ля гармонічному мінорі',
+    pianoMode: 'single-pc',
+    targetPcs: [8],
+    hintMidis: [68],
+    hint: 'Ля мінор: Ля, Сі, До, Ре, Мі, Фа, Соль. Підвищуємо сьомий ступінь!',
+    explain: 'VII♯ у Ля гармонічному мінорі — Соль♯.'
+  }));
+
+  tasks.push(pianoTask({
+    prompt: 'Натисни VI підвищений ступінь у Ре мелодичному мінорі (вгору)',
+    pianoMode: 'single-pc',
+    targetPcs: [11],
+    hintMidis: [71],
+    hint: 'Ре мінор: Ре, Мі, Фа, Соль, Ля, Сі♭, До. Підвищуємо шостий ступінь!',
+    explain: 'VI♯ у Ре мелодичному мінорі — Сі (бекар).'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'Який інтервал утворюється між VI і VII♯ у гармонічному мінорі?',
+    options: ['Велика секунда', 'Збільшена секунда', 'Мала терція', 'Чиста кварта'],
+    correctIndex: 1,
+    hint: 'Між VI і VII♯ — три півтони, але за назвою це секунда.',
+    explain: 'Між VI і VII♯ — збільшена секунда (зб.2), 3 півтони.'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'У Сі гармонічному мінорі підвищений VII ступінь — це яка нота?',
+    options: ['Ля♯', 'Ля', 'Соль♯', 'Фа♯'],
+    correctIndex: 0,
+    hint: 'Сі мінор: Сі, До♯, Ре, Мі, Фа♯, Соль, Ля. Підвищуємо Ля.',
+    explain: 'У Сі гармонічному мінорі VII♯ — Ля♯.'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'Яка нота є VI підвищеним ступенем у Фа мелодичному мінорі (вгору)?',
+    options: ['Ре', 'Мі♭', 'Сі♭', 'До'],
+    correctIndex: 0,
+    hint: 'Фа мінор: Фа, Соль, Ля♭, Сі♭, До, Ре♭, Мі♭. Підвищуємо Ре♭.',
+    explain: 'VI♯ у Фа мелодичному мінорі — Ре.'
+  }));
+
+  {
+    const harmonic = Math.random() < 0.5;
+    const tonic = 69;
+    const offsets = harmonic ? SCALE_OFFSETS['minor-harmonic'] : SCALE_OFFSETS['minor-natural'];
+    const notes = offsets.map(o => tonic + o).concat([tonic + 12]);
+    tasks.push(earTask({
+      prompt: 'Послухай гаму. Це натуральний чи гармонічний мінор?',
+      audio: { kind: 'melody', notes },
+      options: ['Натуральний мінор', 'Гармонічний мінор'],
+      correctIndex: harmonic ? 1 : 0,
+      hint: 'У гармонічному мінорі сьома нота на півтон вища — вона «тягнеться» до тоніки.',
+      explain: harmonic ? 'Це гармонічний мінор: чуєш підвищений VII ступінь?' : 'Це натуральний мінор: усі ступені як у природі.'
+    }));
+  }
+
+  {
+    const chips = ['Ля', 'Сі', 'До', 'Ре', 'Мі', 'Фа', 'Соль♯'];
+    tasks.push(sequenceTask({
+      prompt: 'Збери гаму Ля гармонічного мінору вгору (7 нот)',
+      chips: shuffle([...chips]),
+      answer: chips,
+      hint: 'Ля мінор: Ля, Сі, До, Ре, Мі, Фа... а сьому підвищуємо!',
+      explain: 'Ля гармонічний мінор: Ля, Сі, До, Ре, Мі, Фа, Соль♯.'
+    }));
+  }
+
+  {
+    const chips = ['Ре', 'Мі', 'Фа', 'Соль', 'Ля', 'Сі', 'До♯'];
+    tasks.push(sequenceTask({
+      prompt: 'Збери гаму Ре мелодичного мінору вгору (7 нот)',
+      chips: shuffle([...chips]),
+      answer: chips,
+      hint: 'Ре мінор: Ре, Мі, Фа, Соль, Ля... а VI і VII підвищуємо!',
+      explain: 'Ре мелодичний мінор вгору: Ре, Мі, Фа, Соль, Ля, Сі, До♯.'
+    }));
+  }
+
+  tasks.push(choiceTask({
+    prompt: 'Чим натуральний мінор відрізняється від гармонічного?',
+    options: ['У гармонічному підвищений VII ступінь', 'У гармонічному підвищений VI ступінь', 'У гармонічному знижений II ступінь', 'Вони однакові'],
+    correctIndex: 0,
+    hint: 'Гармонічний мінор — це натуральний з підвищеним VII.',
+    explain: 'Гармонічний мінор відрізняється від натурального підвищеним VII ступенем.'
+  }));
+
+  return tasks;
+}
+
+/* ---------- МОДУЛЬ 3 ---------- */
+function buildModule3() {
+  const tasks = [];
+
+  tasks.push(choiceTask({
+    prompt: 'Скільки півтонів у великій терції?',
+    options: ['3', '4', '5', '2'],
+    correctIndex: 1,
+    hint: 'Велика терція — це два тони.',
+    explain: 'Велика терція (в3) = 4 півтони (2 тони).'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'Скільки півтонів у чистій квінті?',
+    options: ['5', '6', '7', '8'],
+    correctIndex: 2,
+    hint: 'Чиста квінта — це три тони з половиною.',
+    explain: 'Чиста квінта (ч5) = 7 півтонів.'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'Який інтервал має 6 півтонів?',
+    options: ['Чиста кварта', 'Тритон (зб.4/зм.5)', 'Чиста квінта', 'Мала секста'],
+    correctIndex: 1,
+    hint: 'Тритон — «три тони», тобто 6 півтонів.',
+    explain: '6 півтонів — це тритон: збільшена кварта або зменшена квінта.'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'Скільки тонів у великій секунді?',
+    options: ['1 тон', 'Півтони', '1,5 тону', '2 тони'],
+    correctIndex: 0,
+    hint: 'Велика секунда — це відстань між сусідніми білими клавішами (наприклад, До–Ре).',
+    explain: 'Велика секунда (в2) = 2 півтони = 1 тон.'
+  }));
+
+  tasks.push(pianoTask({
+    prompt: 'Побудуй чисту квінту від ноти До',
+    pianoMode: 'structure',
+    structure: [7],
+    lowestPc: 0,
+    hintMidis: [60, 67],
+    hint: 'Чиста квінта — 7 півтонів.',
+    explain: 'Чиста квінта від До: До–Соль (7 півтонів).'
+  }));
+
+  tasks.push(pianoTask({
+    prompt: 'Побудуй велику терцію від ноти Ре',
+    pianoMode: 'structure',
+    structure: [4],
+    lowestPc: 2,
+    hintMidis: [62, 66],
+    hint: 'Велика терція — 4 півтони.',
+    explain: 'Велика терція від Ре: Ре–Фа♯ (4 півтони).'
+  }));
+
+  tasks.push(pianoTask({
+    prompt: 'Побудуй малу терцію від ноти Мі',
+    pianoMode: 'structure',
+    structure: [3],
+    lowestPc: 4,
+    hintMidis: [64, 67],
+    hint: 'Мала терція — 3 півтони.',
+    explain: 'Мала терція від Мі: Мі–Соль (3 півтони).'
+  }));
+
+  tasks.push(pianoTask({
+    prompt: 'Побудуй чисту кварту від ноти Соль',
+    pianoMode: 'structure',
+    structure: [5],
+    lowestPc: 7,
+    hintMidis: [67, 72],
+    hint: 'Чиста кварта — 5 півтонів.',
+    explain: 'Чиста кварта від Соль: Соль–До (5 півтонів).'
+  }));
+
+  tasks.push(pianoTask({
+    prompt: 'Побудуй октаву від ноти Ля',
+    pianoMode: 'structure',
+    structure: [12],
+    lowestPc: 9,
+    hintMidis: [69, 81],
+    hint: 'Октава — 12 півтонів.',
+    explain: 'Октава від Ля: Ля–Ля (12 півтонів).'
+  }));
+
+  tasks.push(earTask({
+    prompt: 'Послухай інтервал. Який це інтервал?',
+    audio: { kind: 'interval', notes: [60, 64] },
+    options: ['Велика терція', 'Мала терція', 'Чиста кварта', 'Чиста квінта'],
+    correctIndex: 0,
+    hint: '4 півтони — велика терція.',
+    explain: 'До–Мі — велика терція (4 півтони).'
+  }));
+
+  tasks.push(earTask({
+    prompt: 'Послухай інтервал. Який це інтервал?',
+    audio: { kind: 'interval', notes: [60, 67] },
+    options: ['Чиста кварта', 'Чиста квінта', 'Велика секста', 'Мала секста'],
+    correctIndex: 1,
+    hint: '7 півтонів — чиста квінта.',
+    explain: 'До–Соль — чиста квінта (7 півтонів).'
+  }));
+
+  tasks.push(earTask({
+    prompt: 'Послухай інтервал. Який це інтервал?',
+    audio: { kind: 'interval', notes: [60, 65] },
+    options: ['Чиста кварта', 'Чиста квінта', 'Велика терція', 'Мала терція'],
+    correctIndex: 0,
+    hint: '5 півтонів — чиста кварта.',
+    explain: 'До–Фа — чиста кварта (5 півтонів).'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'Обернення великої терції — це...',
+    options: ['Мала секста', 'Велика секста', 'Мала терція', 'Чиста квінта'],
+    correctIndex: 0,
+    hint: 'При оберненні терція стає секстою, а велика — малою.',
+    explain: 'Обернення великої терції — мала секста (4+8=12).'
+  }));
+
+  return tasks;
+}
+
+/* ---------- МОДУЛЬ 4 ---------- */
+function buildModule4() {
+  const tasks = [];
+  const majorKeys = [TRITONE_KEY_DEFS.Cmaj, TRITONE_KEY_DEFS.Gmaj, TRITONE_KEY_DEFS.Fmaj];
+
+  tasks.push(choiceTask({
+    prompt: 'На якому ступені натурального мажору будується зб.4?',
+    options: ['II', 'IV', 'VI', 'VII'],
+    correctIndex: 1,
+    hint: 'Зб.4 — це кварта. У мажорі вона будується на четвертому ступені.',
+    explain: 'Зб.4 будується на IV ступені натурального мажору (IV–VII).'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'На якому ступені натурального мажору будується зм.5?',
+    options: ['IV', 'V', 'VII', 'II'],
+    correctIndex: 2,
+    hint: 'Зм.5 — це квінта. У мажорі вона будується на сьомому ступені.',
+    explain: 'Зм.5 будується на VII ступені натурального мажору (VII–IV).'
+  }));
+
+  {
+    const k = rnd(majorKeys);
+    const ex = getTritoneExample(k, 'aug4');
+    const correct = `${ex.bottomName}–${ex.topName}`;
+    const opts = makeStringChoice(correct, [
+      `${ex.topName}–${ex.bottomName}`,
+      `${ex.bottomResName}–${ex.topResName}`,
+      `${ex.topResName}–${ex.bottomResName}`
+    ], 4);
+    tasks.push(choiceTask({
+      prompt: `Які ноти утворюють зб.4 у ${ex.keyName}?`,
+      options: opts.options,
+      correctIndex: opts.correctIndex,
+      hint: 'Зб.4 у натуральному мажорі — це IV–VII ступені.',
+      explain: `У ${ex.keyName} зб.4 — це ${ex.bottomName}–${ex.topName}.`
+    }));
+  }
+
+  {
+    const k = rnd(majorKeys);
+    const ex = getTritoneExample(k, 'dim5');
+    const correct = `${ex.bottomName}–${ex.topName}`;
+    const opts = makeStringChoice(correct, [
+      `${ex.topName}–${ex.bottomName}`,
+      `${ex.bottomResName}–${ex.topResName}`,
+      `${ex.topResName}–${ex.bottomResName}`
+    ], 4);
+    tasks.push(choiceTask({
+      prompt: `Які ноти утворюють зм.5 у ${ex.keyName}?`,
+      options: opts.options,
+      correctIndex: opts.correctIndex,
+      hint: 'Зм.5 у натуральному мажорі — це VII–IV ступені.',
+      explain: `У ${ex.keyName} зм.5 — це ${ex.bottomName}–${ex.topName}.`
+    }));
+  }
+
+  {
+    const ex = getTritoneExample(TRITONE_KEY_DEFS.Cmaj, 'aug4');
+    const correct = `${ex.bottomResName}–${ex.topResName}`;
+    const opts = makeStringChoice(correct, [
+      `${ex.topResName}–${ex.bottomResName}`,
+      `${ex.bottomName}–${ex.topName}`,
+      `${ex.topName}–${ex.bottomName}`
+    ], 4);
+    tasks.push(choiceTask({
+      prompt: `У які ноти розв'язується зб.4 (${ex.bottomName}–${ex.topName}) у До мажорі?`,
+      options: opts.options,
+      correctIndex: opts.correctIndex,
+      hint: 'Збільшений інтервал розширюється: нижній звук іде вниз, верхній — вгору.',
+      explain: `Фа–Сі розв'язується у Мі–До (III–I ступені).`
+    }));
+  }
+
+  {
+    const ex = getTritoneExample(TRITONE_KEY_DEFS.Cmaj, 'dim5');
+    const correct = `${ex.bottomResName}–${ex.topResName}`;
+    const opts = makeStringChoice(correct, [
+      `${ex.topResName}–${ex.bottomResName}`,
+      `${ex.bottomName}–${ex.topName}`,
+      `${ex.topName}–${ex.bottomName}`
+    ], 4);
+    tasks.push(choiceTask({
+      prompt: `У які ноти розв'язується зм.5 (${ex.bottomName}–${ex.topName}) у До мажорі?`,
+      options: opts.options,
+      correctIndex: opts.correctIndex,
+      hint: 'Зменшений інтервал звужується: нижній звук іде вгору, верхній — вниз.',
+      explain: `Сі–Фа розв'язується у До–Мі (I–III ступені).`
+    }));
+  }
+
+  tasks.push(pianoTask({
+    prompt: 'Побудуй зб.4 у До мажорі (IV–VII)',
+    pianoMode: 'structure',
+    structure: [6],
+    lowestPc: 5,
+    hintMidis: [65, 71],
+    hint: 'IV ступінь — Фа, VII — Сі. Між ними 6 півтонів.',
+    explain: 'Зб.4 у До мажорі: Фа–Сі.'
+  }));
+
+  tasks.push(pianoTask({
+    prompt: 'Побудуй зм.5 у До мажорі (VII–IV)',
+    pianoMode: 'structure',
+    structure: [6],
+    lowestPc: 11,
+    hintMidis: [71, 77],
+    hint: 'VII ступінь — Сі, IV — Фа (у наступній октаві). Між ними 6 півтонів.',
+    explain: 'Зм.5 у До мажорі: Сі–Фа.'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'У гармонічному мінорі зб.4 будується на...',
+    options: ['IV ступені', 'VI ступені', 'II ступені', 'VII ступені'],
+    correctIndex: 1,
+    hint: 'У гармонічному мінорі зб.4 — між VI і II ступенями.',
+    explain: 'Зб.4 у гармонічному мінорі будується на VI ступені (VI–II).'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'У гармонічному мінорі зм.5 будується на...',
+    options: ['VI ступені', 'II ступені', 'IV ступені', 'VII ступені'],
+    correctIndex: 1,
+    hint: 'У гармонічному мінорі зм.5 — між II і VI ступенями.',
+    explain: 'Зм.5 у гармонічному мінорі будується на II ступені (II–VI).'
+  }));
+
+  {
+    const ex = getTritoneExample(TRITONE_KEY_DEFS.AminH, 'aug4');
+    const correct = `${ex.bottomName}–${ex.topName}`;
+    const opts = makeStringChoice(correct, [`${ex.topName}–${ex.bottomName}`, 'Мі–Ля', 'До–Фа♯'], 4);
+    tasks.push(choiceTask({
+      prompt: 'Які ноти утворюють зб.4 у Ля гармонічному мінорі?',
+      options: opts.options,
+      correctIndex: opts.correctIndex,
+      hint: 'VI ступінь Ля мінору — Фа, II — Сі.',
+      explain: 'У Ля гармонічному мінорі зб.4 — Фа–Сі.'
+    }));
+  }
+
+  {
+    const ex = getTritoneExample(TRITONE_KEY_DEFS.AminH, 'dim5');
+    const correct = `${ex.bottomName}–${ex.topName}`;
+    const opts = makeStringChoice(correct, [`${ex.topName}–${ex.bottomName}`, 'Мі–Ля', 'До–Фа♯'], 4);
+    tasks.push(choiceTask({
+      prompt: 'Які ноти утворюють зм.5 у Ля гармонічному мінорі?',
+      options: opts.options,
+      correctIndex: opts.correctIndex,
+      hint: 'II ступінь Ля мінору — Сі, VI — Фа.',
+      explain: 'У Ля гармонічному мінорі зм.5 — Сі–Фа.'
+    }));
+  }
+
+  {
+    const ex = getTritoneExample(TRITONE_KEY_DEFS.AminH, 'aug4');
+    const correct = `${ex.bottomResName}–${ex.topResName}`;
+    const opts = makeStringChoice(correct, [
+      `${ex.topResName}–${ex.bottomResName}`,
+      `${ex.bottomName}–${ex.topName}`,
+      `${ex.topName}–${ex.bottomName}`
+    ], 4);
+    tasks.push(choiceTask({
+      prompt: `У які ноти розв'язується зб.4 (Фа–Сі) у Ля гармонічному мінорі?`,
+      options: opts.options,
+      correctIndex: opts.correctIndex,
+      hint: 'Фа — це VI ступінь, Сі — II. VI розв\'язується у V, II — у III.',
+      explain: 'Фа–Сі розв\'язується у Мі–До (V–III ступені).'
+    }));
+  }
+
+  {
+    const isTritone = Math.random() < 0.5;
+    const notes = isTritone ? [65, 71] : [60, 67];
+    tasks.push(earTask({
+      prompt: 'Послухай інтервал. Це тритон чи чиста квінта?',
+      audio: { kind: 'interval', notes },
+      options: ['Тритон', 'Чиста квінта'],
+      correctIndex: isTritone ? 0 : 1,
+      hint: 'Тритон звучить «колюче», напружено. Чиста квінта — чисто і порожньо.',
+      explain: isTritone ? 'Це тритон (6 півтонів) — Фа–Сі.' : 'Це чиста квінта (7 півтонів) — До–Соль.'
+    }));
+  }
+
+  return tasks;
+}
+
+/* ---------- МОДУЛЬ 5 ---------- */
+function buildModule5() {
+  const tasks = [];
+
+  tasks.push(choiceTask({
+    prompt: 'Які інтервали утворюють мажорний тризвук?',
+    options: ['Велика терція + мала терція', 'Мала терція + велика терція', 'Дві великі терції', 'Дві малі терції'],
+    correctIndex: 0,
+    hint: 'Мажорний тризвук «веселий»: спочатку велика терція (4), потім мала (3).',
+    explain: 'Мажорний тризвук = в3 + м3 (4 + 3 півтони).'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'Які інтервали утворюють мінорний тризвук?',
+    options: ['Мала терція + велика терція', 'Велика терція + мала терція', 'Дві великі терції', 'Дві малі терції'],
+    correctIndex: 0,
+    hint: 'Мінорний тризвук «сумний»: спочатку мала терція (3), потім велика (4).',
+    explain: 'Мінорний тризвук = м3 + в3 (3 + 4 півтони).'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'Скільки півтонів між крайніми звуками мажорного тризвуку?',
+    options: ['5', '6', '7', '8'],
+    correctIndex: 2,
+    hint: 'Крайні звуки тризвуку утворюють чисту квінту.',
+    explain: 'Крайні звуки тризвуку — чиста квінта (7 півтонів).'
+  }));
+
+  tasks.push(pianoTask({
+    prompt: 'Побудуй мажорний тризвук від ноти До (В53)',
+    pianoMode: 'structure',
+    structure: [4, 3],
+    lowestPc: 0,
+    hintMidis: [60, 64, 67],
+    hint: 'Мажор: До–Мі (4) + Мі–Соль (3).',
+    explain: 'В53 від До: До–Мі–Соль.'
+  }));
+
+  tasks.push(pianoTask({
+    prompt: 'Побудуй мінорний тризвук від ноти Ре (М53)',
+    pianoMode: 'structure',
+    structure: [3, 4],
+    lowestPc: 2,
+    hintMidis: [62, 65, 69],
+    hint: 'Мінор: Ре–Фа (3) + Фа–Ля (4).',
+    explain: 'М53 від Ре: Ре–Фа–Ля.'
+  }));
+
+  tasks.push(pianoTask({
+    prompt: 'Побудуй мажорний секстакорд від ноти До (В6)',
+    pianoMode: 'structure',
+    structure: [3, 5],
+    lowestPc: 4,
+    hintMidis: [64, 67, 72],
+    hint: 'Секстакорд — це тризвук, у якому в басі терція. Для До мажору це Мі–Соль–До.',
+    explain: 'В6 від До: Мі–Соль–До (терція в басі).'
+  }));
+
+  tasks.push(pianoTask({
+    prompt: 'Побудуй квартсекстакорд До мажору (В64)',
+    pianoMode: 'structure',
+    structure: [5, 4],
+    lowestPc: 7,
+    hintMidis: [67, 72, 76],
+    hint: 'Квартсекстакорд — квінта в басі. Для До мажору це Соль–До–Мі.',
+    explain: 'В64 від До: Соль–До–Мі (квінта в басі).'
+  }));
+
+  tasks.push(pianoTask({
+    prompt: 'Побудуй мінорний секстакорд від ноти Ля (М6)',
+    pianoMode: 'structure',
+    structure: [4, 5],
+    lowestPc: 0,
+    hintMidis: [60, 64, 69],
+    hint: 'М6 від Ля: До–Мі–Ля (терція в басі, 4+5).',
+    explain: 'М6 від Ля: До–Мі–Ля.'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'Що таке секстакорд?',
+    options: ['Перше обернення тризвуку (терція в басі)', 'Друге обернення тризвуку (квінта в басі)', 'Тризвук у кореневому положенні', 'Септакорд'],
+    correctIndex: 0,
+    hint: 'У секстакорді в басі — терція, а між крайніми звуками — секста.',
+    explain: 'Секстакорд — перше обернення тризвуку, терція в басі.'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'Що таке квартсекстакорд?',
+    options: ['Друге обернення тризвуку (квінта в басі)', 'Перше обернення тризвуку (терція в басі)', 'Тризвук у кореневому положенні', 'Септакорд'],
+    correctIndex: 0,
+    hint: 'У квартсекстакорді в басі — квінта.',
+    explain: 'Квартсекстакорд — друге обернення тризвуку, квінта в басі.'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'Які головні тризвуки ладу?',
+    options: ['T, S, D', 'T, M, D', 'S, D, K', 'T, S, M'],
+    correctIndex: 0,
+    hint: 'Головні — тоніка, субдомінанта і домінанта.',
+    explain: 'Головні тризвуки: T (I), S (IV), D (V).'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'У До мажорі D — це який тризвук?',
+    options: ['Соль–Сі–Ре', 'До–Мі–Соль', 'Фа–Ля–До', 'Ре–Фа–Ля'],
+    correctIndex: 0,
+    hint: 'D — домінанта, будується на V ступені.',
+    explain: 'У До мажорі D — це Соль–Сі–Ре (V ступінь).'
+  }));
+
+  {
+    const isMajor = Math.random() < 0.5;
+    const notes = isMajor ? [60, 64, 67] : [69, 72, 76];
+    tasks.push(earTask({
+      prompt: 'Послухай тризвук. Він мажорний чи мінорний?',
+      audio: { kind: 'arpeggio', notes },
+      options: ['Мажорний (веселий)', 'Мінорний (сумний)'],
+      correctIndex: isMajor ? 0 : 1,
+      hint: 'Послухай терцію між першим і другим звуками: велика — мажор, мала — мінор.',
+      explain: isMajor ? 'Це До мажорний тризвук: До–Мі–Соль.' : 'Це Ля мінорний тризвук: Ля–До–Мі.'
+    }));
+  }
+
+  tasks.push(sequenceTask({
+    prompt: 'Збери мажорний тризвук від ноти До',
+    chips: shuffle(['До', 'Мі', 'Соль', 'Фа', 'Ля', 'Сі']),
+    answer: ['До', 'Мі', 'Соль'],
+    hint: 'Мажорний тризвук: До, Мі, Соль.',
+    explain: 'В53 від До: До–Мі–Соль.'
+  }));
+
+  return tasks;
+}
+
+/* ---------- МОДУЛЬ 6 ---------- */
+function buildModule6() {
+  const tasks = [];
+
+  tasks.push(choiceTask({
+    prompt: 'На якому ступені ладу будується D7?',
+    options: ['I', 'IV', 'V', 'VII'],
+    correctIndex: 2,
+    hint: 'D7 — домінантовий септакорд, будується на п\'ятому ступені.',
+    explain: 'D7 будується на V ступені ладу.'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'З яких інтервалів складається D7?',
+    options: ['В3 + м3 + м3', 'М3 + в3 + м3', 'В3 + м3 + в3', 'М3 + м3 + м3'],
+    correctIndex: 0,
+    hint: 'D7 — мажорний тризвук + мала септима. Тобто 4 + 3 + 3 півтони.',
+    explain: 'D7 = в3 + м3 + м3 (4 + 3 + 3 півтони).'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'Які ступені ладу утворюють D7?',
+    options: ['V, VII, II, IV', 'I, III, V, VII', 'V, VI, II, IV', 'IV, VI, I, III'],
+    correctIndex: 0,
+    hint: 'D7 будується на V ступені і складається з V, VII, II, IV.',
+    explain: 'D7 складається з V, VII, II та IV ступенів.'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'У що розв\'язується D7?',
+    options: ['У неповний тонічний тризвук з потроєним основним тоном', 'У повний тонічний тризвук', 'У домінантовий тризвук', 'У субдомінантовий тризвук'],
+    correctIndex: 0,
+    hint: 'D7 розв\'язується у T3 — неповний тонічний тризвук з потроєним основним тоном.',
+    explain: 'D7 → неповний тонічний тризвук з потроєним основним тоном (T3).'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'У До мажорі D7 — це які ноти?',
+    options: ['Соль–Сі–Ре–Фа', 'Ре–Фа♯–Ля–До', 'Фа–Ля–До–Мі', 'Соль–Сі–Ре–Мі'],
+    correctIndex: 0,
+    hint: 'V ступінь До мажору — Соль. Додаємо VII, II, IV.',
+    explain: 'У До мажорі D7 — Соль–Сі–Ре–Фа (V–VII–II–IV).'
+  }));
+
+  tasks.push(pianoTask({
+    prompt: 'Побудуй D7 у До мажорі (від ноти Соль)',
+    pianoMode: 'structure',
+    structure: [4, 3, 3],
+    lowestPc: 7,
+    hintMidis: [67, 71, 74, 77],
+    hint: 'D7: Соль–Сі (4), Сі–Ре (3), Ре–Фа (3).',
+    explain: 'D7 у До мажорі: Соль–Сі–Ре–Фа.'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'У До мажорі D7 розв\'язується у які ноти?',
+    options: ['До–До–До–Мі', 'До–Мі–Соль–До', 'До–До–Мі–Соль', 'До–Мі–Мі–Соль'],
+    correctIndex: 0,
+    hint: 'Усі звуки D7 ідуть у тоніку, крім IV ступеня — він іде у III.',
+    explain: 'D7 (Соль–Сі–Ре–Фа) → До–До–До–Мі (T3 з потроєним До).'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'У які ступені розв\'язуються звуки D7?',
+    options: ['V→I, VII→I, II→I, IV→III', 'V→I, VII→I, II→III, IV→I', 'V→III, VII→I, II→I, IV→I', 'V→I, VII→II, II→I, IV→III'],
+    correctIndex: 0,
+    hint: 'V, VII, II йдуть у I, а IV — у III.',
+    explain: 'Розв\'язання D7: V→I, VII→I, II→I, IV→III.'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'У До мажорі D7: нота Фа розв\'язується у...',
+    options: ['Мі', 'До', 'Соль', 'Ре'],
+    correctIndex: 0,
+    hint: 'Фа — це IV ступінь, він розв\'язується у III (Мі).',
+    explain: 'Фа (IV) розв\'язується у Мі (III).'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'У Соль мажорі D7 — це які ноти?',
+    options: ['Ре–Фа♯–Ля–До', 'Соль–Сі–Ре–Фа', 'До–Мі–Соль–Сі♭', 'Ре–Фа–Ля–До'],
+    correctIndex: 0,
+    hint: 'V ступінь Соль мажору — Ре.',
+    explain: 'У Соль мажорі D7 — Ре–Фа♯–Ля–До.'
+  }));
+
+  tasks.push(pianoTask({
+    prompt: 'Побудуй D7 у Соль мажорі (від ноти Ре)',
+    pianoMode: 'structure',
+    structure: [4, 3, 3],
+    lowestPc: 2,
+    hintMidis: [62, 66, 69, 72],
+    hint: 'D7: Ре–Фа♯ (4), Фа♯–Ля (3), Ля–До (3).',
+    explain: 'D7 у Соль мажорі: Ре–Фа♯–Ля–До.'
+  }));
+
+  tasks.push(choiceTask({
+    prompt: 'Скільки звуків у D7?',
+    options: ['3', '4', '5', '6'],
+    correctIndex: 1,
+    hint: 'Септакорд — це чотиризвук.',
+    explain: 'D7 складається з 4 звуків.'
+  }));
+
+  return tasks;
+}
+
+/* ============================================================
+   ШПАРГАЛКИ (RULES)
+   ============================================================ */
+const RULES_1 = `
+<div class="rules">
+  <h3>🎡 Що таке квінтове коло?</h3>
+  <p>Уяви собі годинник, де замість цифр — тональності. Якщо рухатися по колу за годинниковою стрілкою, кожна наступна тональність додає один дієз. Проти годинникової — один бемоль.</p>
+  <p><strong>Дієзний бік (від До мажору вгору по квінтах):</strong></p>
+  <ul>
+    <li>До мажор — 0 знаків</li>
+    <li>Соль мажор — 1 дієз (Фа♯)</li>
+    <li>Ре мажор — 2 дієзи (Фа♯, До♯)</li>
+    <li>Ля мажор — 3 дієзи (Фа♯, До♯, Соль♯)</li>
+    <li>Мі мажор — 4 дієзи (Фа♯, До♯, Соль♯, Ре♯)</li>
+    <li>Сі мажор — 5 дієзів (Фа♯, До♯, Соль♯, Ре♯, Ля♯)</li>
+  </ul>
+  <p>
+    <button class="play-example" data-melody="60,62,64,65,67,69,71,72">▶ Гама До мажор</button>
+    <button class="play-example" data-melody="67,69,71,72,74,76,78,79">▶ Гама Соль мажор (1♯)</button>
+    <button class="play-example" data-melody="62,64,66,67,69,71,73,74">▶ Гама Ре мажор (2♯)</button>
+  </p>
+  <p><strong>Бемольний бік (від До мажору вниз по квінтах):</strong></p>
+  <ul>
+    <li>Фа мажор — 1 бемоль (Сі♭)</li>
+    <li>Сі♭ мажор — 2 бемолі (Сі♭, Мі♭)</li>
+    <li>Мі♭ мажор — 3 бемолі (Сі♭, Мі♭, Ля♭)</li>
+    <li>Ля♭ мажор — 4 бемолі (Сі♭, Мі♭, Ля♭, Ре♭)</li>
+    <li>Ре♭ мажор — 5 бемолів (Сі♭, Мі♭, Ля♭, Ре♭, Соль♭)</li>
+  </ul>
+  <p>
+    <button class="play-example" data-melody="65,67,69,70,72,74,76,77">▶ Гама Фа мажор (1♭)</button>
+    <button class="play-example" data-melody="63,65,67,68,70,72,74,75">▶ Гама Мі♭ мажор (3♭)</button>
+  </p>
+  <h3>📏 Порядок знаків</h3>
+  <p><strong>Дієзи:</strong> Фа, До, Соль, Ре, Ля, Мі, Сі (Фа-До-Соль-Ре-Ля-Мі-Сі).</p>
+  <p><strong>Бемолі:</strong> Сі, Мі, Ля, Ре, Соль, До, Фа (Сі-Мі-Ля-Ре-Соль-До-Фа).</p>
+  <p>Лайфхак: у дієзах порядок — це чиста квінта вгору від Фа; у бемолях — чиста квінта вгору від Сі (ну, майже 😉).</p>
+  <h3>👯 Паралельні тональності</h3>
+  <p>Мажор і мінор, які мають однакові ключові знаки, називаються паралельними. Мінор лежить на <strong>малу терцію (3 півтони) нижче</strong> від мажору.</p>
+  <p>Наприклад: До мажор ↔ Ля мінор, Соль мажор ↔ Мі мінор, Фа мажор ↔ Ре мінор.</p>
+  <p>
+    <button class="play-example" data-melody="60,62,64,65,67,69,71,72">▶ До мажор</button>
+    <button class="play-example" data-melody="69,71,72,74,76,77,79,81">▶ Ля мінор (паралельний)</button>
+  </p>
+  <h3>💡 Як швидко визначити тональність</h3>
+  <p>Якщо дієзів N — рухайся від До мажору на N кроків по квінтах угору (До → Соль → Ре → Ля → Мі → Сі).</p>
+  <p>Якщо бемолів N — рухайся від До мажору на N кроків по квінтах вниз (До → Фа → Сі♭ → Мі♭ → Ля♭ → Ре♭).</p>
+</div>`;
+
+const RULES_2 = `
+<div class="rules">
+  <h3>🎭 Три види мінору</h3>
+  <p>Мінор буває трьох видів: натуральний, гармонічний і мелодичний. Вони відрізняються тим, які ступені ми підвищуємо.</p>
+  <h3>1. Натуральний мінор</h3>
+  <p>Це «природний» мінор: жодних змін. Наприклад, Ля мінор: Ля, Сі, До, Ре, Мі, Фа, Соль.</p>
+  <button class="play-example" data-melody="69,71,72,74,76,77,79,81">▶ Ля натуральний мінор</button>
+  <h3>2. Гармонічний мінор (VII♯)</h3>
+  <p>Підвищуємо <strong>сьомий ступінь</strong> на півтон. Ля гармонічний мінор: Ля, Сі, До, Ре, Мі, Фа, <strong>Соль♯</strong>.</p>
+  <p>Через це між VI і VII♯ утворюється <strong>збільшена секунда (зб.2)</strong> — 3 півтони.</p>
+  <button class="play-example" data-melody="69,71,72,74,76,77,80,81">▶ Ля гармонічний мінор</button>
+  <h3>3. Мелодичний мінор (VI♯ і VII♯ вгору)</h3>
+  <p><strong>Вгору</strong> підвищуємо одразу <strong>VI і VII</strong> ступені. <strong>Вниз</strong> — граємо як натуральний мінор (відміняємо підвищення).</p>
+  <p>Ля мелодичний мінор вгору: Ля, Сі, До, Ре, Мі, <strong>Фа♯</strong>, <strong>Соль♯</strong>. Вниз: Соль, Фа, Мі, Ре, До, Сі, Ля.</p>
+  <button class="play-example" data-melody="69,71,72,74,76,78,80,81">▶ Ля мелодичний мінор вгору</button>
+  <button class="play-example" data-melody="81,79,77,76,74,72,71,69">▶ Ля мелодичний мінор вниз</button>
+  <h3>🧠 Лайфхаки для запам'ятовування</h3>
+  <ul>
+    <li><strong>Гармонічний</strong> — підвищуємо <strong>VII</strong> (сьомий). Сім — щасливе число! 😉</li>
+    <li><strong>Мелодичний</strong> — вгору підвищуємо <strong>VI і VII</strong> (шість і сім — сусіди), а вниз повертаємо все назад.</li>
+    <li>У гармонічному мінорі VII♯ «тягнеться» до тоніки (I) — це як магніт!</li>
+    <li>зб.2 (VI–VII♯) звучить «по-східному», з характерним присмаком.</li>
+  </ul>
+</div>`;
+
+const RULES_3 = `
+<div class="rules">
+  <h3>📐 Інтервали: від прими до октави</h3>
+  <p><strong>Інтервал</strong> — це відстань між двома звуками. Вона вимірюється в <strong>півтонах</strong> і <strong>тонах</strong> (1 тон = 2 півтони).</p>
+  <h3>Табличка інтервалів</h3>
+  <ul>
+    <li><strong>Прима (ч1)</strong> — 0 півтонів</li>
+    <li><strong>Мала секунда (м2)</strong> — 1 півтон</li>
+    <li><strong>Велика секунда (в2)</strong> — 2 півтони (1 тон)</li>
+    <li><strong>Мала терція (м3)</strong> — 3 півтони</li>
+    <li><strong>Велика терція (в3)</strong> — 4 півтони (2 тони)</li>
+    <li><strong>Чиста кварта (ч4)</strong> — 5 півтонів</li>
+    <li><strong>Тритон (зб.4 / зм.5)</strong> — 6 півтонів</li>
+    <li><strong>Чиста квінта (ч5)</strong> — 7 півтонів</li>
+    <li><strong>Мала секста (м6)</strong> — 8 півтонів</li>
+    <li><strong>Велика секста (в6)</strong> — 9 півтонів</li>
+    <li><strong>Мала септима (м7)</strong> — 10 півтонів</li>
+    <li><strong>Велика септима (в7)</strong> — 11 півтонів</li>
+    <li><strong>Октава (ч8)</strong> — 12 півтонів</li>
+  </ul>
+  <h3>🎧 Послухай інтервали</h3>
+  <p>
+    <button class="play-example" data-interval="60,62">▶ в2 (До–Ре)</button>
+    <button class="play-example" data-interval="60,63">▶ м3 (До–Мі♭)</button>
+    <button class="play-example" data-interval="60,64">▶ в3 (До–Мі)</button>
+    <button class="play-example" data-interval="60,65">▶ ч4 (До–Фа)</button>
+    <button class="play-example" data-interval="60,66">▶ тритон (До–Фа♯)</button>
+    <button class="play-example" data-interval="60,67">▶ ч5 (До–Соль)</button>
+    <button class="play-example" data-interval="60,68">▶ м6 (До–Ля♭)</button>
+    <button class="play-example" data-interval="60,69">▶ в6 (До–Ля)</button>
+    <button class="play-example" data-interval="60,70">▶ м7 (До–Сі♭)</button>
+    <button class="play-example" data-interval="60,71">▶ в7 (До–Сі)</button>
+    <button class="play-example" data-interval="60,72">▶ ч8 (До–До)</button>
+  </p>
+  <h3>🔄 Обернення інтервалів</h3>
+  <p>Якщо переставити звуки інтервалу місцями (нижній на октаву вгору або верхній на октаву вниз), вийде <strong>обернений</strong> інтервал:</p>
+  <ul>
+    <li>Прима ↔ Октава</li>
+    <li>Секунда ↔ Септима</li>
+    <li>Терція ↔ Секста</li>
+    <li>Кварта ↔ Квінта</li>
+    <li>Великий ↔ Малий, чистий ↔ чистий</li>
+  </ul>
+  <p>Наприклад: в3 (До–Мі) → м6 (Мі–До).</p>
+  <button class="play-example" data-interval="60,64">▶ в3</button>
+  <button class="play-example" data-interval="64,72">▶ м6 (обернення)</button>
+  <h3>🧠 Лайфхак</h3>
+  <p>Щоб визначити інтервал на слух, співай відому пісеньку: ч5 — «З Новим роком!», в3 — «Сплять курчата», м3 — «Ой, мороз...». Але головне — рахуй півтони!</p>
+</div>`;
+
+const RULES_4 = `
+<div class="rules">
+  <h3>🐉 Тритони: зб.4 та зм.5</h3>
+  <p><strong>Тритон</strong> — це інтервал із 6 півтонів (три тони). Він може бути записаний як <strong>збільшена кварта (зб.4)</strong> або <strong>зменшена квінта (зм.5)</strong>. Звучить напружено і «колюче».</p>
+  <h3>У натуральному мажорі</h3>
+  <ul>
+    <li><strong>зб.4</strong> будується на <strong>IV</strong> ступені: IV–VII. Розв'язується у III–I (сексту).</li>
+    <li><strong>зм.5</strong> будується на <strong>VII</strong> ступені: VII–IV. Розв'язується у I–III (терцію).</li>
+  </ul>
+  <p>До мажор: зб.4 = Фа–Сі → Мі–До; зм.5 = Сі–Фа → До–Мі.</p>
+  <button class="play-example" data-interval="65,71">▶ зб.4 Фа–Сі</button>
+  <button class="play-example" data-chord="64,72">▶ розв'язання Мі–До</button>
+  <button class="play-example" data-interval="71,77">▶ зм.5 Сі–Фа</button>
+  <button class="play-example" data-chord="72,76">▶ розв'язання До–Мі</button>
+  <h3>У гармонічному мінорі</h3>
+  <ul>
+    <li><strong>зб.4</strong> будується на <strong>VI</strong> ступені: VI–II. Розв'язується у V–III (сексту).</li>
+    <li><strong>зм.5</strong> будується на <strong>II</strong> ступені: II–VI. Розв'язується у III–V (терцію).</li>
+  </ul>
+  <p>Ля гармонічний мінор: зб.4 = Фа–Сі → Мі–До; зм.5 = Сі–Фа → До–Мі.</p>
+  <button class="play-example" data-interval="77,83">▶ зб.4 Фа–Сі</button>
+  <button class="play-example" data-chord="76,84">▶ розв'язання Мі–До</button>
+  <h3>У гармонічному мажорі</h3>
+  <ul>
+    <li><strong>зб.4</strong> будується на <strong>♭VI</strong> ступені: ♭VI–II. Розв'язується у V–III (велику сексту).</li>
+    <li><strong>зм.5</strong> — на <strong>II</strong>: II–♭VI. Розв'язується у III–V (малу терцію).</li>
+  </ul>
+  <p>До гармонічний мажор: зб.4 = Ля♭–Ре → Соль–Мі; зм.5 = Ре–Ля♭ → Мі–Соль.</p>
+  <button class="play-example" data-interval="68,74">▶ зб.4 Ля♭–Ре</button>
+  <button class="play-example" data-chord="67,76">▶ розв'язання Соль–Мі</button>
+  <h3>🧠 Правило розв'язання</h3>
+  <ul>
+    <li><strong>Збільшений</strong> інтервал — <strong>розширюється</strong>: нижній звук іде вниз, верхній — вгору (в сексту).</li>
+    <li><strong>Зменшений</strong> — <strong>звужується</strong>: нижній іде вгору, верхній — вниз (в терцію).</li>
+    <li>Стійкі ступені: I, III, V. Саме туди прямують тритони!</li>
+  </ul>
+</div>`;
+
+const RULES_5 = `
+<div class="rules">
+  <h3>🎵 Акорди: тризвуки та обернення</h3>
+  <p><strong>Акорд</strong> — це кілька звуків, що звучать одночасно. Найпростіший акорд — <strong>тризвук</strong> (3 звуки, розташовані по терціях).</p>
+  <h3>Мажорний і мінорний тризвуки</h3>
+  <ul>
+    <li><strong>Мажорний (В53)</strong> — «веселий»: в3 + м3 = 4 + 3 півтони. Наприклад, До–Мі–Соль.</li>
+    <li><strong>Мінорний (М53)</strong> — «сумний»: м3 + в3 = 3 + 4 півтони. Наприклад, Ля–До–Мі.</li>
+  </ul>
+  <button class="play-example" data-arpeggio="60,64,67">▶ До мажорний тризвук</button>
+  <button class="play-example" data-arpeggio="69,72,76">▶ Ля мінорний тризвук</button>
+  <h3>Обернення тризвуку</h3>
+  <p>Якщо перенести нижній звук тризвуку на октаву вгору, вийде <strong>обернення</strong>:</p>
+  <ul>
+    <li><strong>Секстакорд (6)</strong> — перше обернення, у басі терція. Між крайніми звуками — секста.</li>
+    <li><strong>Квартсекстакорд (64)</strong> — друге обернення, у басі квінта. Між крайніми звуками — кварта і секста.</li>
+  </ul>
+  <p>До мажор: В53 = До–Мі–Соль; В6 = Мі–Соль–До; В64 = Соль–До–Мі.</p>
+  <button class="play-example" data-arpeggio="60,64,67">▶ В53 (До–Мі–Соль)</button>
+  <button class="play-example" data-arpeggio="64,67,72">▶ В6 (Мі–Соль–До)</button>
+  <button class="play-example" data-arpeggio="67,72,76">▶ В64 (Соль–До–Мі)</button>
+  <h3>Головні тризвуки ладу</h3>
+  <ul>
+    <li><strong>T (тоніка)</strong> — I ступінь. У До мажорі: До–Мі–Соль.</li>
+    <li><strong>S (субдомінанта)</strong> — IV ступінь. У До мажорі: Фа–Ля–До.</li>
+    <li><strong>D (домінанта)</strong> — V ступінь. У До мажорі: Соль–Сі–Ре.</li>
+  </ul>
+  <button class="play-example" data-arpeggio="60,64,67">▶ T</button>
+  <button class="play-example" data-arpeggio="65,69,72">▶ S</button>
+  <button class="play-example" data-arpeggio="67,71,74">▶ D</button>
+  <h3>🧠 Лайфхаки</h3>
+  <ul>
+    <li>Мажор — «4 знизу, 3 зверху»; мінор — «3 знизу, 4 зверху».</li>
+    <li>У секстакорді в басі — <strong>терція</strong> (третя нота від основної).</li>
+    <li>У квартсекстакорді в басі — <strong>квінта</strong> (п'ята нота).</li>
+    <li>T — «дім», S — «перед дверми», D — «дорога додому».</li>
+  </ul>
+</div>`;
+
+const RULES_6 = `
+<div class="rules">
+  <h3>🎼 Домінантовий септакорд (D7)</h3>
+  <p><strong>D7</strong> — це акорд із чотирьох звуків, що будується на <strong>V ступені</strong> ладу. Він складається з мажорного тризвуку та малої септими: <strong>в3 + м3 + м3</strong> (4 + 3 + 3 півтони).</p>
+  <h3>Будова</h3>
+  <p>Ступені D7: <strong>V, VII, II, IV</strong>.</p>
+  <p>У До мажорі: Соль–Сі–Ре–Фа.</p>
+  <p>У Соль мажорі: Ре–Фа♯–Ля–До.</p>
+  <button class="play-example" data-arpeggio="67,71,74,77">▶ D7 у До мажорі (Соль–Сі–Ре–Фа)</button>
+  <button class="play-example" data-arpeggio="62,66,69,72">▶ D7 у Соль мажорі (Ре–Фа♯–Ля–До)</button>
+  <h3>Розв'язання</h3>
+  <p>D7 розв'язується у <strong>неповний тонічний тризвук із потроєним основним тоном</strong> (T3).</p>
+  <p>Як рухаються звуки: <strong>V→I, VII→I, II→I, IV→III</strong>.</p>
+  <p>У До мажорі: Соль–Сі–Ре–Фа → <strong>До–До–До–Мі</strong>.</p>
+  <button class="play-example" data-arpeggio="67,71,74,77">▶ D7</button>
+  <button class="play-example" data-chord="72,76">▶ T3 (До–До–До–Мі — слухай терцію!)</button>
+  <p>Насправді в T3 звучать До, До, До (потроєна тоніка) і Мі (терція). П'ятий ступінь (Соль) пропускається — тому тризвук «неповний».</p>
+  <h3>🧠 Лайфхак</h3>
+  <ul>
+    <li>D7 — це «драбинка»: V, VII, II, IV. Уяви, що ти стрибаєш через сходинку: раз, два, три, чотири.</li>
+    <li>Розв'язання: усі «дорослі» звуки (V, VII, II) поспішають до Тоники (I), а IV — «втікає» у III.</li>
+    <li>Слухай: D7 звучить напружено, а T3 — як полегшення!</li>
+  </ul>
+</div>`;
+
+/* ============================================================
+   МОДУЛІ
+   ============================================================ */
+const MODULES = [
+  { id: 1, title: 'Квінтове коло', subtitle: 'Тональності та ключові знаки', icon: '🎡', builder: buildModule1, rules: RULES_1 },
+  { id: 2, title: 'Три види мінору', subtitle: 'Натуральний, гармонічний, мелодичний', icon: '🎭', builder: buildModule2, rules: RULES_2 },
+  { id: 3, title: 'Інтервали', subtitle: 'Від прими до октави', icon: '📐', builder: buildModule3, rules: RULES_3 },
+  { id: 4, title: 'Тритони', subtitle: 'Зб.4 та зм.5 і їх розв\'язання', icon: '🐉', builder: buildModule4, rules: RULES_4 },
+  { id: 5, title: 'Акорди', subtitle: 'Тризвуки та обернення', icon: '🎵', builder: buildModule5, rules: RULES_5 },
+  { id: 6, title: 'D7', subtitle: 'Домінантовий септакорд', icon: '🎼', builder: buildModule6, rules: RULES_6 },
+];
+
+/* ============================================================
+   МАСКОТ (SVG)
+   ============================================================ */
+const MASCOT_INNER = `
+  <ellipse cx="110" cy="200" rx="58" ry="28" fill="#ff9a1f"/>
+  <path d="M60 82 L70 32 L102 60 Z" fill="#ffb347"/>
+  <path d="M160 82 L150 32 L118 60 Z" fill="#ffb347"/>
+  <path d="M69 75 L75 47 L92 62 Z" fill="#ffd9a0"/>
+  <path d="M151 75 L145 47 L128 62 Z" fill="#ffd9a0"/>
+  <ellipse cx="110" cy="122" rx="72" ry="64" fill="#ffb347"/>
+  <path d="M36 112 Q110 12 184 112" fill="none" stroke="#3b4a6b" stroke-width="13" stroke-linecap="round"/>
+  <ellipse cx="38" cy="122" rx="22" ry="30" fill="#3b4a6b"/>
+  <ellipse cx="182" cy="122" rx="22" ry="30" fill="#3b4a6b"/>
+  <ellipse cx="38" cy="122" rx="11" ry="18" fill="#58cc02"/>
+  <ellipse cx="182" cy="122" rx="11" ry="18" fill="#58cc02"/>
+  <ellipse cx="110" cy="146" rx="42" ry="34" fill="#fff3e0" opacity="0.92"/>
+  <g class="eyes-normal">
+    <ellipse cx="82" cy="116" rx="11" ry="14" fill="#2b2b2b"/>
+    <ellipse cx="138" cy="116" rx="11" ry="14" fill="#2b2b2b"/>
+    <circle cx="86" cy="110" r="4" fill="#fff"/>
+    <circle cx="142" cy="110" r="4" fill="#fff"/>
+  </g>
+  <g class="eyes-happy">
+    <path d="M69 120 Q82 104 95 120" stroke="#2b2b2b" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M125 120 Q138 104 151 120" stroke="#2b2b2b" stroke-width="6" fill="none" stroke-linecap="round"/>
+  </g>
+  <g class="eyes-sad">
+    <ellipse cx="82" cy="122" rx="10" ry="11" fill="#2b2b2b"/>
+    <ellipse cx="138" cy="122" rx="10" ry="11" fill="#2b2b2b"/>
+    <path d="M68 104 L92 110" stroke="#2b2b2b" stroke-width="5" stroke-linecap="round"/>
+    <path d="M152 104 L128 110" stroke="#2b2b2b" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <path d="M104 142 L116 142 L110 150 Z" fill="#ff6b8a"/>
+  <path d="M110 150 Q102 162 94 156" stroke="#2b2b2b" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M110 150 Q118 162 126 156" stroke="#2b2b2b" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M40 136 L66 140 M40 150 L66 150 M180 136 L154 140 M180 150 L154 150" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity="0.85"/>
+  <ellipse cx="60" cy="146" rx="11" ry="7" fill="#ff9db5" opacity="0.55"/>
+  <ellipse cx="160" cy="146" rx="11" ry="7" fill="#ff9db5" opacity="0.55"/>
+`;
+function mascotSVG(mood = 'normal', extraClass = '') {
+  return `<svg class="mascot-svg ${extraClass}" data-mood="${mood}" viewBox="0 0 220 230">${MASCOT_INNER}</svg>`;
+}
+
+/* ============================================================
+   КЛАВІАТУРА (Piano component)
+   ============================================================ */
+function createPiano(container, opts = {}) {
+  const minMidi = opts.minMidi ?? 60;
+  const maxMidi = opts.maxMidi ?? 84;
+  const interactive = opts.interactive !== false;
+  const single = opts.single === true;
+  const onNote = opts.onNote || (() => {});
+  const onChange = opts.onChange || (() => {});
+  let labelsMode = opts.labelsMode || 'uk';
+  let enabled = true;
+  const selected = new Set();
+  let highlight = new Set();
+
+  const whitePcs = [0, 2, 4, 5, 7, 9, 11];
+  const whiteMidis = [];
+  const blackMidis = [];
+  for (let m = minMidi; m <= maxMidi; m++) {
+    if (whitePcs.includes(((m % 12) + 12) % 12)) whiteMidis.push(m);
+    else blackMidis.push(m);
+  }
+  const whiteCount = whiteMidis.length;
+  const whiteWidth = 100 / whiteCount;
+  const blackWidth = whiteWidth * 0.62;
+
+  const wrap = document.createElement('div');
+  wrap.className = 'piano-wrap';
+  const piano = document.createElement('div');
+  piano.className = 'piano';
+  wrap.appendChild(piano);
+
+  const keyEls = new Map();
+
+  whiteMidis.forEach((m, i) => {
+    const el = document.createElement('div');
+    el.className = 'key white';
+    el.style.left = (i * whiteWidth) + '%';
+    el.style.width = whiteWidth + '%';
+    el.dataset.midi = m;
+    const lbl = document.createElement('div');
+    lbl.className = 'key-label';
+    el.appendChild(lbl);
+    piano.appendChild(el);
+    keyEls.set(m, { el, lbl, isWhite: true });
+  });
+
+  blackMidis.forEach(m => {
+    const below = m - 1;
+    const idx = whiteMidis.indexOf(below);
+    if (idx === -1) return;
+    const el = document.createElement('div');
+    el.className = 'key black';
+    el.style.left = ((idx + 1) * whiteWidth - blackWidth / 2) + '%';
+    el.style.width = blackWidth + '%';
+    el.dataset.midi = m;
+    const lbl = document.createElement('div');
+    lbl.className = 'key-label';
+    el.appendChild(lbl);
+    piano.appendChild(el);
+    keyEls.set(m, { el, lbl, isWhite: false });
+  });
+
+  function labelFor(midi) {
+    if (labelsMode === 'off') return '';
+    const pc = ((midi % 12) + 12) % 12;
+    return noteName(pc, labelsMode === 'flat');
+  }
+  function updateLabels() {
+    keyEls.forEach((obj, m) => { obj.lbl.textContent = labelFor(m); });
+  }
+  function updateClasses() {
+    keyEls.forEach((obj, m) => {
+      obj.el.classList.toggle('selected', selected.has(m));
+      obj.el.classList.toggle('hint', highlight.has(m));
+    });
+  }
+  function refresh() {
+    updateLabels();
+    updateClasses();
+  }
+  function addNote(m) {
+    if (!interactive) return;
+    if (single) {
+      if (selected.has(m)) selected.clear();
+      else { selected.clear(); selected.add(m); }
+    } else {
+      if (selected.has(m)) selected.delete(m);
+      else selected.add(m);
+    }
+    updateClasses();
+    onChange([...selected]);
+  }
+
+  keyEls.forEach((obj, m) => {
+    obj.el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (state.soundOn) Synth.note(m, 0, 0.9, 0.2);
+      if (!enabled || !interactive) return;
+      addNote(m);
+      onNote(m);
+    });
+  });
+
+  refresh();
+
+  return {
+    getSelected: () => [...selected],
+    setSelected: (arr) => { selected.clear(); arr.forEach(m => selected.add(m)); updateClasses(); onChange([...selected]); },
+    clear: () => { selected.clear(); updateClasses(); onChange([]); },
+    setHighlight: (arr) => { highlight = new Set(arr); updateClasses(); },
+    clearHighlight: () => { highlight.clear(); updateClasses(); },
+    setLabelsMode: (mode) => { labelsMode = mode; updateLabels(); },
+    setEnabled: (v) => { enabled = v; },
+    element: wrap,
+    mount: (host) => { host.innerHTML = ''; host.appendChild(wrap); },
+  };
+}
+
+/* ============================================================
+   КОНФЕТТІ
+   ============================================================ */
+const confettiCanvas = document.getElementById('confetti');
+const confettiCtx = confettiCanvas.getContext('2d');
+let confettiParticles = [];
+let confettiRunning = false;
+
+function resizeConfetti() {
+  confettiCanvas.width = window.innerWidth;
+  confettiCanvas.height = window.innerHeight;
+}
+resizeConfetti();
+window.addEventListener('resize', resizeConfetti);
+
+function launchConfetti(count = 120) {
+  const colors = ['#58cc02', '#1cb0f6', '#ce82ff', '#ffc800', '#ff4b4b', '#ff9600', '#ff6b8a'];
+  for (let i = 0; i < count; i++) {
+    confettiParticles.push({
+      x: Math.random() * confettiCanvas.width,
+      y: -20 - Math.random() * 120,
+      vx: (Math.random() - 0.5) * 6,
+      vy: 2 + Math.random() * 5,
+      size: 6 + Math.random() * 8,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.25,
+      shape: Math.random() < 0.6 ? 'rect' : 'circle',
+    });
+  }
+  if (!confettiRunning) {
+    confettiRunning = true;
+    requestAnimationFrame(confettiLoop);
+  }
+}
+function confettiLoop() {
+  confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+  for (let i = confettiParticles.length - 1; i >= 0; i--) {
+    const p = confettiParticles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.12;
+    p.vx *= 0.995;
+    p.rot += p.vrot;
+    if (p.y > confettiCanvas.height + 50) {
+      confettiParticles.splice(i, 1);
+      continue;
+    }
+    confettiCtx.save();
+    confettiCtx.translate(p.x, p.y);
+    confettiCtx.rotate(p.rot);
+    confettiCtx.fillStyle = p.color;
+    if (p.shape === 'rect') {
+      confettiCtx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+    } else {
+      confettiCtx.beginPath();
+      confettiCtx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
+      confettiCtx.fill();
+    }
+    confettiCtx.restore();
+  }
+  if (confettiParticles.length > 0) {
+    requestAnimationFrame(confettiLoop);
+  } else {
+    confettiRunning = false;
+    confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+  }
+}
+
+/* ============================================================
+   ФРАЗИ МАСКОТА
+   ============================================================ */
+const IDLE_PHRASES = ['Ну що, почнемо? 🎹', 'Я готовий! А ти? 😺', 'Ходімо вчити нотки!', 'Слухай уважно! 👂', 'Ти зможеш! 💪'];
+const HAPPY_PHRASES = ['Супер! 🎉', 'Вау, ти геніальна! 🌟', 'Точно в ноту! 🎯', 'Клас! Я аж замурчав! 😸', 'Так тримати! 💪', 'Браво! 👏'];
+const SAD_PHRASES = ['Ой, майже! 🙈', 'Нічого, я теж іноді фальшивлю... 🎵', 'Спробуй ще! 💪', 'Не хвилюйся, помилки — це теж музика! 🎶'];
+
+/* ============================================================
+   ГЛОБАЛЬНІ ЗМІННІ УРОКУ
+   ============================================================ */
+let lesson = null;
+let sandboxPiano = null;
+
+function levelFromXp(xp) {
+  let level = 1, need = 100, total = 0;
+  while (xp >= total + need) { total += need; level++; need += 100; }
+  return { level, current: xp - total, need, progress: (xp - total) / need };
+}
+
+/* ============================================================
+   ЕКРАНИ ТА РЕНДЕР
+   ============================================================ */
+function showScreen(name) {
+  $$('.screen').forEach(s => s.classList.remove('active'));
+  const el = $('#' + name);
+  if (el) el.classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function updateHeaderStats() {
+  const lvl = levelFromXp(state.xp);
+  $('#h-streak').textContent = state.streak;
+  $('#h-xp').textContent = state.xp;
+  $('#h-hearts').textContent = state.hearts;
+  $('#h-level').textContent = lvl.level;
+  $('#h-level-progress').style.width = Math.round(lvl.progress * 100) + '%';
+  $('#h-level-text').textContent = `${lvl.current} / ${lvl.need} XP`;
+}
+function updateHeartsUI() {
+  const h = $('#h-hearts');
+  if (h) h.textContent = state.hearts;
+  const lh = $('#lesson-hearts');
+  if (lh) lh.textContent = state.hearts;
+}
+
+function renderMap() {
+  const map = $('#map');
+  if (!map) return;
+  map.innerHTML = '';
+  const path = document.createElement('div');
+  path.className = 'map-path';
+  MODULES.forEach((mod) => {
+    const done = state.completed[mod.id];
+    const unlocked = mod.id === 1 || state.completed[mod.id - 1];
+    const node = document.createElement('div');
+    node.className = 'module-node' + (done ? ' done' : '') + (unlocked ? '' : ' locked');
+    node.dataset.module = mod.id;
+    node.innerHTML = `
+      <div class="node-circle">${unlocked ? mod.icon : '🔒'}</div>
+      <div class="node-title">${mod.id}. ${mod.title}</div>
+      <div class="node-stars">${done ? '⭐'.repeat(done.stars) + '☆'.repeat(3 - done.stars) : (unlocked ? '▶ Почати' : '🔒 Спочатку попередній')}</div>
+    `;
+    node.onclick = () => openModuleModal(mod.id);
+    path.appendChild(node);
+  });
+  map.appendChild(path);
+}
+
+function renderBadges() {
+  const host = $('#badges');
+  if (!host) return;
+  host.innerHTML = '';
+  ACHIEVEMENTS.forEach(ach => {
+    const unlocked = state.achievements.includes(ach.id);
+    const el = document.createElement('div');
+    el.className = 'badge' + (unlocked ? ' unlocked' : '');
+    el.title = ach.desc;
+    el.innerHTML = `<div class="badge-icon">${unlocked ? ach.icon : '🔒'}</div><div>${ach.title}</div>`;
+    host.appendChild(el);
+  });
+}
+
+function renderSandbox() {
+  const host = $('#sandbox-piano');
+  if (!host) return;
+  sandboxPiano = createPiano(host, {
+    minMidi: 60,
+    maxMidi: 84,
+    single: false,
+    interactive: true,
+    labelsMode: state.labelsMode,
+    onChange: () => {},
+  });
+  sandboxPiano.mount(host);
+
+  const cycleBtn = $('#sandbox-labels');
+  if (cycleBtn) {
+    cycleBtn.onclick = () => {
+      const modes = ['uk', 'flat', 'off'];
+      const idx = modes.indexOf(state.labelsMode);
+      state.labelsMode = modes[(idx + 1) % modes.length];
+      saveState();
+      if (sandboxPiano) sandboxPiano.setLabelsMode(state.labelsMode);
+      if (lesson && lesson.currentPiano) lesson.currentPiano.setLabelsMode(state.labelsMode);
+      updateLabelsButton();
+    };
+  }
+  updateLabelsButton();
+
+  const clearBtn = $('#sandbox-clear');
+  if (clearBtn) clearBtn.onclick = () => { if (sandboxPiano) sandboxPiano.clear(); };
+}
+function updateLabelsButton() {
+  const btn = $('#sandbox-labels');
+  if (!btn) return;
+  const names = { uk: 'Підписи: дієзи', flat: 'Підписи: бемолі', off: 'Підписи: вимкнено' };
+  btn.textContent = '🏷️ ' + (names[state.labelsMode] || 'Підписи');
+}
+
+function goHome() {
+  lesson = null;
+  showScreen('home');
+  updateHeaderStats();
+  renderMap();
+  renderBadges();
+  updateHeartsUI();
+  if (sandboxPiano) sandboxPiano.setLabelsMode(state.labelsMode);
+}
+
+/* ============================================================
+   МОДАЛЬНІ ВІКНА
+   ============================================================ */
+function attachExampleHandlers(root) {
+  root.querySelectorAll('.play-example').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.melody) {
+        const notes = btn.dataset.melody.split(',').map(Number);
+        Synth.melody(notes, 0.42, 0.65);
+      } else if (btn.dataset.chord) {
+        const notes = btn.dataset.chord.split(',').map(Number);
+        Synth.chord(notes, 0, 1.3);
+      } else if (btn.dataset.interval) {
+        const notes = btn.dataset.interval.split(',').map(Number);
+        Synth.interval(notes[0], notes[1]);
+      } else if (btn.dataset.arpeggio) {
+        const notes = btn.dataset.arpeggio.split(',').map(Number);
+        Synth.arpeggio(notes, 0.22, 0.5);
+      }
+    });
+  });
+}
+
+function openRules(moduleId, onClose) {
+  const mod = MODULES.find(m => m.id === moduleId);
+  if (!mod) return;
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = `
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px;">
+        <h2 style="margin:0;font-weight:900;font-size:22px;">📖 ${mod.title}</h2>
+        <button class="lesson-close" id="rules-close">✕</button>
+      </div>
+      <div class="rules-content">${mod.rules}</div>
+      <div style="margin-top:20px;text-align:center;">
+        <button class="btn btn-green" id="rules-ok">Зрозуміло!</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  const close = () => {
+    overlay.remove();
+    if (onClose) onClose();
+  };
+  overlay.querySelector('#rules-close').onclick = close;
+  overlay.querySelector('#rules-ok').onclick = close;
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+  attachExampleHandlers(overlay);
+}
+
+function openModuleModal(moduleId) {
+  const mod = MODULES.find(m => m.id === moduleId);
+  if (!mod) return;
+  const unlocked = moduleId === 1 || state.completed[moduleId - 1];
+  if (!unlocked) {
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    overlay.innerHTML = `
+      <div class="modal" style="max-width:420px;text-align:center;">
+        <div style="font-size:48px;">🔒</div>
+        <h2 style="margin:8px 0;font-weight:900;">Ще закрито!</h2>
+        <p style="font-weight:700;color:#8a8a8a;">Спочатку пройди попередній модуль.</p>
+        <button class="btn btn-green" style="margin-top:14px;" id="lock-ok">Добре</button>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+    overlay.querySelector('#lock-ok').onclick = () => overlay.remove();
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+    return;
+  }
+  const done = state.completed[moduleId];
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = `
+    <div class="modal" style="max-width:520px;text-align:center;">
+      <div style="font-size:54px;">${mod.icon}</div>
+      <h2 style="margin:8px 0 4px;font-weight:900;">${mod.title}</h2>
+      <p style="color:#8a8a8a;font-weight:700;margin:0 0 18px;">${mod.subtitle}</p>
+      ${done ? `<div style="font-size:22px;margin-bottom:10px;">${'⭐'.repeat(done.stars)}${'☆'.repeat(3 - done.stars)}</div>` : ''}
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <button class="btn btn-green" id="mod-start">▶ Почати урок</button>
+        <button class="btn btn-blue" id="mod-rules">📖 Правила та шпаргалка</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  overlay.querySelector('#mod-start').onclick = () => { overlay.remove(); startLesson(moduleId); };
+  overlay.querySelector('#mod-rules').onclick = () => { overlay.remove(); openRules(moduleId); };
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+}
+
+function showHeartModal() {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = `
+    <div class="modal" style="max-width:480px;text-align:center;">
+      <div style="font-size:56px;">💔</div>
+      <h2 style="margin:10px 0;font-weight:900;color:#ff4b4b;">Сердечка закінчилися!</h2>
+      <p style="font-weight:700;color:#5a5a5a;">Але не хвилюйся! Переглянь шпаргалку — і я поверну тобі сердечко ❤️</p>
+      <div style="display:flex;flex-direction:column;gap:12px;margin-top:20px;">
+        <button class="btn btn-blue" id="heart-cheatsheet">📖 Відкрити шпаргалку (+1 ❤️)</button>
+        <button class="btn btn-gray" id="heart-restart">🔄 Почати урок заново</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  overlay.querySelector('#heart-cheatsheet').onclick = () => {
+    overlay.remove();
+    if (!lesson) return;
+    lesson.pendingHeartRestore = true;
+    openRules(lesson.moduleId, () => {
+      if (lesson && lesson.pendingHeartRestore) {
+        lesson.pendingHeartRestore = false;
+        state.hearts = 1;
+        saveState();
+        updateHeartsUI();
+        renderLessonHeader();
+        setBubble('Ось тобі сердечко! Продовжуй 💪');
+      }
+    });
+  };
+  overlay.querySelector('#heart-restart').onclick = () => {
+    overlay.remove();
+    if (lesson) startLesson(lesson.moduleId);
+  };
+}
+
+function confirmExitLesson() {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = `
+    <div class="modal" style="max-width:420px;text-align:center;">
+      <div style="font-size:48px;">😿</div>
+      <h2 style="margin:8px 0;font-weight:900;">Вийти з уроку?</h2>
+      <p style="font-weight:700;color:#8a8a8a;">Прогрес цього уроку не збережеться.</p>
+      <div style="display:flex;flex-direction:column;gap:12px;margin-top:18px;">
+        <button class="btn btn-green" id="exit-stay">Продовжити урок</button>
+        <button class="btn btn-red" id="exit-leave">Вийти</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  overlay.querySelector('#exit-stay').onclick = () => overlay.remove();
+  overlay.querySelector('#exit-leave').onclick = () => { overlay.remove(); goHome(); };
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+}
+
+/* ============================================================
+   УРОК
+   ============================================================ */
+function startLesson(moduleId) {
+  const mod = MODULES.find(m => m.id === moduleId);
+  if (!mod) return;
+  state.hearts = 5;
+  saveState();
+  const tasks = shuffle(mod.builder());
+  lesson = {
+    moduleId,
+    tasks,
+    index: 0,
+    correct: 0,
+    wrong: 0,
+    xpEarned: 0,
+    combo: 0,
+    bestCombo: 0,
+    answered: false,
+    selection: null,
+    pianoSelection: [],
+    sequenceAnswer: [],
+    sequenceChips: [],
+    currentPiano: null,
+    pendingHeartRestore: false,
+  };
+  showScreen('lesson');
+  updateHeartsUI();
+  renderTask();
+}
+
+function renderLessonHeader() {
+  if (!lesson) return;
+  const fill = $('#lesson-progress-fill');
+  if (fill) fill.style.width = Math.round((lesson.index / lesson.tasks.length) * 100) + '%';
+  const lh = $('#lesson-hearts');
+  if (lh) lh.textContent = state.hearts;
+}
+
+function setMascotMood(mood) {
+  const svg = $('#mascot-lesson-wrap svg');
+  if (svg) svg.setAttribute('data-mood', mood);
+}
+function setBubble(text) {
+  const el = $('#mascot-bubble-text');
+  if (el) el.textContent = text;
+}
+function setCheckEnabled(enabled) {
+  if (!lesson || lesson.answered) return;
+  const btn = $('#check-btn');
+  btn.disabled = !enabled;
+  btn.classList.toggle('disabled', !enabled);
+}
+
+function playTaskAudio(task) {
+  if (!task.audio) return;
+  const a = task.audio;
+  if (a.kind === 'melody') Synth.melody(a.notes, 0.42, 0.65);
+  else if (a.kind === 'chord') Synth.chord(a.notes, 0, 1.3);
+  else if (a.kind === 'interval') Synth.interval(a.notes[0], a.notes[1]);
+  else if (a.kind === 'arpeggio') Synth.arpeggio(a.notes, 0.22, 0.5);
+}
+
+function renderChoiceTask(task, container) {
+  const opts = document.createElement('div');
+  opts.className = 'options';
+  task.options.forEach((optText, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    btn.textContent = optText;
+    btn.onclick = () => {
+      if (lesson.answered) return;
+      lesson.selection = idx;
+      $$('.option', container).forEach((b, i) => b.classList.toggle('selected', i === idx));
+      setCheckEnabled(true);
+    };
+    opts.appendChild(btn);
+  });
+  container.appendChild(opts);
+}
+
+function renderEarTask(task, container) {
+  const playRow = document.createElement('div');
+  playRow.style.margin = '8px 0 18px';
+  const playBtn = document.createElement('button');
+  playBtn.className = 'btn btn-blue';
+  playBtn.innerHTML = '🔊 Прослухати';
+  playBtn.style.padding = '12px 20px';
+  playBtn.onclick = () => playTaskAudio(task);
+  playRow.appendChild(playBtn);
+  container.appendChild(playRow);
+  renderChoiceTask(task, container);
+}
+
+function renderPianoTask(task, container) {
+  const pianoHost = document.createElement('div');
+  container.appendChild(pianoHost);
+  const selectedInfo = document.createElement('div');
+  selectedInfo.className = 'selected-info';
+  selectedInfo.textContent = 'Обери ноти на клавіатурі';
+  container.appendChild(selectedInfo);
+
+  const single = task.pianoMode === 'single-pc';
+  const piano = createPiano(pianoHost, {
+    minMidi: 60,
+    maxMidi: 84,
+    single,
+    labelsMode: state.labelsMode,
+    onChange: (notes) => {
+      lesson.pianoSelection = notes;
+      const sorted = [...notes].sort((a, b) => a - b);
+      selectedInfo.textContent = sorted.length
+        ? 'Ти обрав: ' + sorted.map(m => noteName(((m % 12) + 12) % 12, state.labelsMode === 'flat')).join(', ')
+        : 'Обери ноти на клавіатурі';
+      if (single) setCheckEnabled(notes.length === 1);
+      else setCheckEnabled(notes.length >= (task.structure ? task.structure.length + 1 : 1));
+    },
+  });
+  piano.mount(pianoHost);
+  lesson.currentPiano = piano;
+}
+
+function renderSequenceTask(task, container) {
+  const answerArea = document.createElement('div');
+  answerArea.className = 'answer-slots';
+  container.appendChild(answerArea);
+
+  const chipsWrap = document.createElement('div');
+  chipsWrap.className = 'chips';
+  container.appendChild(chipsWrap);
+
+  const chipEls = [];
+
+  function renderAnswer() {
+    answerArea.innerHTML = '';
+    if (lesson.sequenceAnswer.length === 0) {
+      const ph = document.createElement('span');
+      ph.style.cssText = 'color:#b8c4d0;font-weight:700;font-size:14px;';
+      ph.textContent = 'Натискай на фішки знизу, щоб скласти відповідь...';
+      answerArea.appendChild(ph);
+      return;
+    }
+    lesson.sequenceAnswer.forEach((idx, pos) => {
+      const el = document.createElement('button');
+      el.className = 'chip in-answer';
+      el.textContent = task.chips[idx];
+      el.onclick = () => {
+        if (lesson.answered) return;
+        lesson.sequenceAnswer.splice(pos, 1);
+        const chipEl = chipEls[idx];
+        if (chipEl) chipEl.classList.remove('used');
+        renderAnswer();
+        setCheckEnabled(lesson.sequenceAnswer.length === task.answer.length);
+      };
+      answerArea.appendChild(el);
+    });
+  }
+
+  task.chips.forEach((label, idx) => {
+    const chip = document.createElement('button');
+    chip.className = 'chip';
+    chip.textContent = label;
+    chip.onclick = () => {
+      if (lesson.answered) return;
+      if (lesson.sequenceAnswer.includes(idx)) return;
+      if (lesson.sequenceAnswer.length >= task.answer.length) return;
+      lesson.sequenceAnswer.push(idx);
+      chip.classList.add('used');
+      renderAnswer();
+      setCheckEnabled(lesson.sequenceAnswer.length === task.answer.length);
+    };
+    chipsWrap.appendChild(chip);
+    chipEls.push(chip);
+  });
+
+  renderAnswer();
+}
+
+function renderTask() {
+  if (!lesson) return;
+  const task = lesson.tasks[lesson.index];
+  lesson.answered = false;
+  lesson.selection = null;
+  lesson.pianoSelection = [];
+  lesson.sequenceAnswer = [];
+  lesson.sequenceChips = task.chips || [];
+  lesson.currentPiano = null;
+
+  const tc = $('#task-container');
+  tc.innerHTML = '';
+
+  const fb = $('#feedback');
+  fb.className = 'feedback';
+  fb.innerHTML = '';
+
+  const checkBtn = $('#check-btn');
+  checkBtn.textContent = 'Перевірити';
+  checkBtn.className = 'btn btn-green disabled';
+  checkBtn.disabled = true;
+
+  setMascotMood('normal');
+  setBubble(rnd(IDLE_PHRASES));
+
+  renderLessonHeader();
+
+  const promptEl = document.createElement('div');
+  promptEl.className = 'task-prompt';
+  promptEl.textContent = task.prompt;
+  tc.appendChild(promptEl);
+
+  if (task.type === 'choice') renderChoiceTask(task, tc);
+  else if (task.type === 'ear') renderEarTask(task, tc);
+  else if (task.type === 'piano') renderPianoTask(task, tc);
+  else if (task.type === 'sequence') renderSequenceTask(task, tc);
+
+  const hintRow = document.createElement('div');
+  hintRow.style.marginTop = '18px';
+  const hintBtn = document.createElement('button');
+  hintBtn.className = 'hint-btn';
+  hintBtn.innerHTML = '💡 Підказка';
+  hintBtn.onclick = () => showHint(task);
+  hintRow.appendChild(hintBtn);
+  tc.appendChild(hintRow);
+
+  if (task.type === 'ear' && task.audio) {
+    setTimeout(() => {
+      if (lesson && lesson.tasks[lesson.index] === task && !lesson.answered) playTaskAudio(task);
+    }, 500);
+  }
+}
+
+function showHint(task) {
+  if (!lesson || lesson.answered) return;
+  if (task.hint) setBubble(task.hint);
+  if (task.hintMidis && lesson.currentPiano) {
+    lesson.currentPiano.setHighlight(task.hintMidis);
+    setTimeout(() => { if (lesson.currentPiano) lesson.currentPiano.clearHighlight(); }, 3500);
+  }
+  if (task.type === 'choice' || task.type === 'ear') {
+    const opts = $$('#task-container .option');
+    const wrong = opts.filter((el, i) => i !== task.correctIndex && !el.disabled);
+    shuffle(wrong).slice(0, 2).forEach(el => {
+      el.disabled = true;
+      el.style.opacity = '0.3';
+    });
+  }
+  if (task.type === 'sequence') {
+    const first = task.answer[0];
+    const chips = $$('#task-container .chip');
+    chips.forEach(ch => {
+      if (ch.textContent === first && !ch.classList.contains('used')) {
+        ch.classList.add('hint-flash');
+        setTimeout(() => ch.classList.remove('hint-flash'), 2000);
+      }
+    });
+  }
+}
+
+function checkPianoAnswer(task, selected) {
+  if (!selected || selected.length === 0) return false;
+  const sorted = [...selected].sort((a, b) => a - b);
+  if (task.pianoMode === 'single-pc') {
+    if (sorted.length !== 1) return false;
+    return task.targetPcs.includes(((sorted[0] % 12) + 12) % 12);
+  }
+  if (task.pianoMode === 'structure') {
+    if (sorted.length !== task.structure.length + 1) return false;
+    if (((sorted[0] % 12) + 12) % 12 !== task.lowestPc) return false;
+    for (let i = 0; i < task.structure.length; i++) {
+      if (sorted[i + 1] - sorted[i] !== task.structure[i]) return false;
+    }
+    return true;
+  }
+  return false;
+}
+
+function showFeedback(correct, text) {
+  const fb = $('#feedback');
+  fb.className = 'feedback show ' + (correct ? 'correct' : 'wrong');
+  fb.innerHTML = `<div style="font-weight:900;font-size:18px;margin-bottom:4px;">${correct ? '✅ Правильно!' : '❌ Ой, помилка!'}</div><div>${text}</div>`;
+}
+
+function checkAnswer() {
+  if (!lesson) return;
+  if (lesson.answered) { nextTask(); return; }
+  const task = lesson.tasks[lesson.index];
+  let correct = false;
+  let correctAnswerText = '';
+
+  if (task.type === 'choice' || task.type === 'ear') {
+    correct = lesson.selection === task.correctIndex;
+    correctAnswerText = task.options[task.correctIndex];
+    const opts = $$('#task-container .option');
+    opts.forEach((el, i) => {
+      el.disabled = true;
+      el.classList.remove('selected');
+      if (i === task.correctIndex) el.classList.add('correct');
+      else if (i === lesson.selection && !correct) el.classList.add('wrong');
+    });
+  } else if (task.type === 'piano') {
+    correct = checkPianoAnswer(task, lesson.pianoSelection);
+    correctAnswerText = task.explain;
+    if (lesson.currentPiano) lesson.currentPiano.setEnabled(false);
+  } else if (task.type === 'sequence') {
+    const selectedLabels = lesson.sequenceAnswer.map(i => task.chips[i]);
+    correct = arraysEqual(selectedLabels, task.answer);
+    correctAnswerText = task.answer.join(' → ');
+    $$('#task-container .chip').forEach(ch => { ch.disabled = true; ch.style.pointerEvents = 'none'; });
+  }
+
+  lesson.answered = true;
+  const checkBtn = $('#check-btn');
+  checkBtn.textContent = 'Далі';
+  checkBtn.disabled = false;
+  checkBtn.className = 'btn btn-green';
+
+  if (correct) {
+    const combo = lesson.combo;
+    const gain = 10 + Math.min(combo, 5) * 2;
+    lesson.xpEarned += gain;
+    lesson.correct++;
+    lesson.combo++;
+    lesson.bestCombo = Math.max(lesson.bestCombo, lesson.combo);
+    state.xp += gain;
+    state.stats.totalCorrect++;
+    state.stats.bestCombo = Math.max(state.stats.bestCombo, lesson.combo);
+    saveState();
+    Synth.correct();
+    setMascotMood('happy');
+    setBubble(rnd(HAPPY_PHRASES));
+    showFeedback(true, `+${gain} XP! ${task.explain || ''}`);
+    launchConfetti(60);
+    if (lesson.combo >= 10) unlockAchievement('combo10');
+    checkAchievements();
+  } else {
+    lesson.wrong++;
+    lesson.combo = 0;
+    state.hearts = Math.max(0, state.hearts - 1);
+    saveState();
+    Synth.wrong();
+    setMascotMood('sad');
+    setBubble(rnd(SAD_PHRASES));
+    const correctMsg = correctAnswerText ? `Правильна відповідь: ${correctAnswerText}. ` : '';
+    showFeedback(false, correctMsg + (task.explain || ''));
+    updateHeartsUI();
+    if (state.hearts <= 0) {
+      setTimeout(showHeartModal, 600);
+    }
+  }
+  updateHeartsUI();
+  renderLessonHeader();
+}
+
+function nextTask() {
+  if (!lesson) return;
+  if (lesson.index + 1 >= lesson.tasks.length) {
+    finishLesson();
+    return;
+  }
+  lesson.index++;
+  renderTask();
+}
+
+function updateStreak() {
+  const today = new Date().toDateString();
+  if (state.lastPlayed === today) return;
+  if (state.lastPlayed) {
+    const yesterday = new Date(Date.now() - 86400000).toDateString();
+    if (state.lastPlayed === yesterday) state.streak++;
+    else state.streak = 1;
+  } else {
+    state.streak = 1;
+  }
+  state.lastPlayed = today;
+}
+
+function finishLesson() {
+  const total = lesson.tasks.length;
+  const accuracy = Math.round((lesson.correct / total) * 100);
+  const flawless = lesson.wrong === 0;
+  const xpBonus = 20 + (flawless ? 30 : 0);
+  state.xp += xpBonus;
+  lesson.xpEarned += xpBonus;
+  state.stats.lessonsCompleted++;
+  if (flawless) state.stats.flawlessLessons++;
+  const prev = state.completed[lesson.moduleId];
+  const stars = flawless ? 3 : (accuracy >= 80 ? 2 : (accuracy >= 50 ? 1 : 0));
+  state.completed[lesson.moduleId] = {
+    stars: Math.max(prev ? prev.stars : 0, stars),
+    bestAccuracy: Math.max(prev ? prev.bestAccuracy : 0, accuracy),
+  };
+  updateStreak();
+  saveState();
+  checkAchievements();
+
+  const c = $('#complete');
+  c.innerHTML = `
+    <div class="complete-wrap">
+      <div style="width:170px;margin:0 auto 10px;">${mascotSVG('happy')}</div>
+      <h1 class="complete-title">${flawless ? 'Бездоганно! 🎉' : 'Урок завершено! 🎉'}</h1>
+      <p style="font-weight:700;color:#8a8a8a;font-size:17px;">Ти справжня зірочка!</p>
+      <div class="complete-stats">
+        <div class="cstat"><div class="cstat-icon">⭐</div><div class="cstat-val">+${lesson.xpEarned}</div><div class="cstat-lbl">XP</div></div>
+        <div class="cstat"><div class="cstat-icon">🎯</div><div class="cstat-val">${accuracy}%</div><div class="cstat-lbl">Точність</div></div>
+        <div class="cstat"><div class="cstat-icon">❤️</div><div class="cstat-val">${state.hearts}/5</div><div class="cstat-lbl">Серця</div></div>
+      </div>
+      <div class="complete-btns">
+        <button class="btn btn-green" id="complete-map">На карту</button>
+        <button class="btn btn-blue" id="complete-again">Ще раз</button>
+      </div>
+    </div>
+  `;
+  showScreen('complete');
+  launchConfetti(220);
+  $('#complete-map').onclick = () => goHome();
+  $('#complete-again').onclick = () => { if (lesson) startLesson(lesson.moduleId); };
+}
+
+/* ============================================================
+   ІНІЦІАЛІЗАЦІЯ
+   ============================================================ */
+function init() {
+  $('#hero-mascot').innerHTML = mascotSVG('happy');
+  $('#mascot-lesson-wrap').innerHTML = mascotSVG('normal');
+
+  const soundBtn = $('#sound-toggle');
+  if (soundBtn) {
+    soundBtn.textContent = state.soundOn ? '🔊' : '🔇';
+    soundBtn.onclick = () => {
+      state.soundOn = !state.soundOn;
+      saveState();
+      soundBtn.textContent = state.soundOn ? '🔊' : '🔇';
+    };
+  }
+
+  $('#lesson-close').onclick = confirmExitLesson;
+  $('#check-btn').onclick = checkAnswer;
+
+  renderMap();
+  renderBadges();
+  updateHeaderStats();
+  updateHeartsUI();
+  renderSandbox();
+
+  window.addEventListener('beforeunload', saveState);
+}
+
+init();
+</script>
+</body>
+</html>
+```
